@@ -1,0 +1,105 @@
+@{
+    ViewBag.Title = "Profile Settings";
+    var userName = (Session["UserName"] as string) ?? "Maya Lin";
+    var userEmail = (Session["UserEmail"] as string) ?? "";
+    var userMobile = (Session["UserMobile"] as string) ?? "";
+    var userPic = (Session["UserPicture"] as string) ?? "https://api.dicebear.com/9.x/avataaars/svg?seed=Maya";
+}
+
+<main class="flex-1 flex flex-col gap-lg px-xl py-lg">
+    <!-- Page Title -->
+    <div class="flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">person</span>
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Profile Settings</h2>
+    </div>
+
+    <!-- Profile Photo Card -->
+    <section class="rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex flex-col items-center text-center gap-md">
+        <div class="p-1 rounded-full bg-gradient-to-tr from-warm-coral via-amber-gold to-primary">
+            <img id="imgProfilePreview" src="@userPic" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://api.dicebear.com/9.x/avataaars/svg?seed=Maya';" alt="@userName profile photo" class="w-20 h-20 rounded-full object-cover border-2 border-surface-card" />
+        </div>
+        <div class="flex flex-col gap-xs">
+            <h3 class="font-title text-title-md text-on-surface">Profile Photo</h3>
+            <p class="font-body text-body-sm text-on-surface-muted">Change your profile picture here.</p>
+        </div>
+        <div class="flex items-center gap-sm">
+            <label for="fileProfilePhoto" class="cursor-pointer inline-flex items-center justify-center rounded-md bg-primary text-on-primary px-lg py-sm font-label text-label-md hover:opacity-90 transition-opacity">
+                Upload New Photo
+            </label>
+            <input id="fileProfilePhoto" type="file" accept="image/*" class="hidden" />
+            <button id="btnDeletePhoto" type="button" class="inline-flex items-center justify-center rounded-md bg-warm-coral text-on-primary px-lg py-sm font-label text-label-md hover:opacity-90 transition-opacity">
+                Delete
+            </button>
+        </div>
+    </section>
+
+    <!-- Profile Details Form -->
+    <section class="rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex flex-col gap-lg">
+        <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface">Full Name</span>
+            <input id="txtProfileName" type="text" value="@userName" class="w-full rounded-md bg-surface border border-outline px-lg py-md font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" />
+        </label>
+
+        <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface">Email</span>
+            <input id="txtProfileEmail" type="email" value="@userEmail" readonly class="w-full rounded-md bg-surface-subtle border border-outline px-lg py-md font-body text-body-md text-on-surface-muted cursor-not-allowed" />
+        </label>
+
+        <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface">Mobile Number</span>
+            <input id="txtProfileMobile" type="tel" inputmode="tel" value="@userMobile" placeholder="Enter mobile number" class="w-full rounded-md bg-surface border border-outline px-lg py-md font-mono text-mono-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" />
+        </label>
+
+        <button id="btnSaveProfile" type="button" class="w-full inline-flex items-center justify-center gap-sm rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-xl py-md shadow-[0_8px_22px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform font-label text-label-lg">
+            <span>Save Changes</span>
+        </button>
+    </section>
+</main>
+
+@section scripts {
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        $('#fileProfilePhoto').on('change', function (e) {
+            var file = e.target.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    $('#imgProfilePreview').attr('src', ev.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        $('#btnDeletePhoto').on('click', function () {
+            $('#imgProfilePreview').attr('src', 'https://api.dicebear.com/9.x/avataaars/svg?seed=Maya');
+        });
+
+        $('#txtProfileName').on('input', function () {
+            this.value = this.value.replace(/[^a-zA-Z\s]/g, '');
+        });
+
+        $('#txtProfileMobile').on('input', function () {
+            this.value = this.value.replace(/[^0-9+]/g, '').slice(0, 15);
+        });
+
+        $('#btnSaveProfile').on('click', function () {
+            var fullName = $('#txtProfileName').val().trim();
+            var mobileNumber = $('#txtProfileMobile').val().trim();
+
+            $.post('@Url.Action("SaveUserProfile", "Account")', {
+                fullName: fullName,
+                gender: '',
+                mobileNumber: mobileNumber
+            }).done(function (res) {
+                if (res && res.success) {
+                    alert('Profile updated successfully!');
+                    window.location.reload();
+                } else {
+                    alert(res.message || 'Could not update profile.');
+                }
+            }).fail(function () {
+                alert('Server error while updating profile.');
+            });
+        });
+    </script>
+}

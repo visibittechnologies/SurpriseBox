@@ -1,0 +1,169 @@
+﻿@{
+    ViewBag.Title = "Claim Your Mystery Box";
+}
+
+    <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between px-xl py-3xl overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+        <!-- Soft Ambient Color Halos -->
+        <div class="pointer-events-none absolute top-16 -right-14 w-48 h-48 rounded-full bg-coral-soft opacity-70 blur-2xl" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute bottom-28 -left-14 w-48 h-48 rounded-full bg-amber-soft opacity-60 blur-2xl" aria-hidden="true"></div>
+
+        <!-- Top Brand Pill -->
+        <header class="relative z-10 flex items-center justify-between pt-sm anim-pop">
+            <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-card border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
+                <span class="material-symbols-outlined text-[18px] text-warm-coral" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">redeem</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Surprise Box</span>
+            </div>
+            <span data-component-id="badge-added" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-amber-soft text-on-amber-soft shadow-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock_open</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">1 Box Waiting</span>
+            </span>
+        </header>
+
+        <!-- Center Welcoming Card -->
+        <main class="relative z-10 my-auto py-xl anim-pop" style="animation-delay: 80ms;">
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card p-2xl border border-outline-subtle shadow-[0_10px_32px_rgba(79,70,229,0.08)] flex flex-col items-center text-center gap-xl">
+                <!-- Floating Mystery Box Icon with Multi-Color Sparkles -->
+                <div class="relative flex items-center justify-center w-24 h-24 rounded-2xl bg-gradient-to-br from-coral-soft via-amber-soft to-orchid-soft text-warm-coral anim-float">
+                    <span class="material-symbols-outlined text-[44px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">redeem</span>
+                    <span class="absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary border-2 border-surface-card shadow-sm">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+                    </span>
+                    <span class="absolute -top-2 -left-2 inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-soft text-on-amber-soft border-2 border-surface-card shadow-sm">
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                    </span>
+                </div>
+
+                <!-- Headline & Claim Instruction -->
+                <div class="flex flex-col items-center gap-md">
+                    <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+                        Someone sent you a Surprise Box!
+                    </h1>
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-lg py-xs rounded-full bg-orchid-soft text-on-orchid-soft">
+                        <span id="lblIncomingBadge" data-design-text-token="label-md" class="font-label text-label-md">Drop your secret to join this vault</span>
+                    </span>
+                    <p id="lblIncomingDesc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+                        Claim your slot in this 12-Box Vault. Collect 12 secrets to shuffle and unlock them all together.
+                    </p>
+                </div>
+
+                <!-- Unclaimed Vault Slot Preview -->
+                <div class="w-full rounded-md bg-surface p-lg border border-outline-subtle flex flex-col gap-sm">
+                    <div class="flex items-center justify-between">
+                        <span id="lblIncomingSlot" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Vault Slot</span>
+                        <span id="lblIncomingSlotStatus" data-design-text-token="label-sm" class="font-label text-label-sm text-on-coral-soft">Available</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-surface-subtle overflow-hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="12" aria-label="Vault progress">
+                        <div class="h-full w-0 rounded-full bg-gradient-to-r from-primary to-warm-coral transition-all"></div>
+                    </div>
+                </div>
+
+                <!-- Sign Up & Claim CTA -->
+                <footer class="w-full flex flex-col gap-sm">
+                    <a id="btnClaimOrAdd" href="@Url.Action("AddContribution", "Home")" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-md rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-lg py-lg shadow-[0_8px_22px_rgba(79,70,229,0.26)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform duration-state-change">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-surface-card shrink-0" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+                                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+                                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"></path>
+                                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path>
+                            </svg>
+                        </span>
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg">Add My Secret &amp; Claim Box</span>
+                    </a>
+                    <p id="lblIncomingFooterNote" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-pretty">
+                        Your secret is encrypted in your browser before sealing.
+                    </p>
+                </footer>
+            </article>
+        </main>
+
+        <!-- Secondary Action: Send One Back -->
+        <footer class="relative z-10 flex justify-center pb-sm anim-pop" style="animation-delay: 160ms;">
+            <a href="@Url.Action("CreateSurpriBox", "Home")" class="inline-flex items-center gap-xs text-primary hover:opacity-80 transition-opacity">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Send a Surprise Box Back</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+        </footer>
+
+    </div>
+
+@section scripts {
+    <script>
+        // Load live X/12 box status and preserve ?box=...#key=... for AddContribution
+        $(document).ready(async function () {
+            const params = new URLSearchParams(window.location.search);
+            let boxCode = params.get('box');
+            let hash = window.location.hash || '';
+
+            // Fallback when opened directly via bottom nav "Sent" tab without ?box=
+            if (!boxCode) {
+                try {
+                    const myRes = await fetch('/Home/GetMyBoxes');
+                    const myData = await myRes.json();
+                    if (myData && myData.success && myData.boxes && myData.boxes.length > 0) {
+                        boxCode = myData.boxes[0].boxCode;
+                        const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes() : [];
+                        const match = localBoxes.find(b => b.boxCode === boxCode);
+                        if (match && match.aesKey) hash = '#key=' + encodeURIComponent(match.aesKey);
+                    }
+                } catch (e) { }
+            }
+
+            if (!boxCode) {
+                $('#lblIncomingBadge').text('No active Surprise Box yet');
+                $('#lblIncomingDesc').text('Create a Surprise Box or open an invite link from a friend.');
+                $('#btnClaimOrAdd').attr('href', '@Url.Action("CreateSurpriBox", "Home")').find('span:last').text('Create Surprise Box');
+                return;
+            }
+
+            // Preserve ?box=...#key=... on AddContribution link
+            $('#btnClaimOrAdd').attr('href', '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + hash);
+
+            try {
+                const res = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode));
+                const data = await res.json();
+                if (data && data.success) {
+                    if (data.expired || data.hasViewed || data.status === 'EXPIRED') {
+                        if (window.SurpriseBoxClient && SurpriseBoxClient.purgeBoxData) {
+                            await SurpriseBoxClient.purgeBoxData(boxCode);
+                        }
+                        $('[data-component-id="badge-added"] span:last').text('Expired');
+                        $('#lblIncomingBadge').text('This SurpriseBox link has expired');
+                        $('#lblIncomingSlot').text('One-Time View Used');
+                        $('#lblIncomingSlotStatus').text('Expired');
+                        $('#lblIncomingDesc').text('You have already viewed this 12-Box reveal (or the 14-day link expired). Create a new box to play again!');
+                        $('[role="progressbar"] > div').css('width', '100%');
+                        $('#btnClaimOrAdd').attr('href', '@Url.Action("Userdashboards", "Home")').find('span:last').text('Back to Dashboard');
+                        return;
+                    }
+                    const aesKey = hash.replace('#key=', '');
+                    if (window.SurpriseBoxClient && aesKey) {
+                        await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, data.count, data.status);
+                    }
+                    if (data.status === 'UNLOCKED' || data.count >= 12) {
+                        window.location.href = '@Url.Action("UnlockAnimation", "Home")?box=' + encodeURIComponent(boxCode) + hash;
+                        return;
+                    }
+                    const nextSlot = data.count + 1;
+                    const remaining = 12 - data.count;
+                    const pct = Math.min(100, Math.round((data.count / 12) * 100));
+                    $('[role="progressbar"]').attr('aria-valuenow', data.count);
+                    $('[role="progressbar"] > div').css('width', pct + '%');
+                    $('[data-component-id="badge-added"] span:last').text(data.count + ' / 12 Filled');
+                    $('#lblIncomingSlot').text('Vault Slot #' + nextSlot);
+
+                    if (data.hasContributed) {
+                        $('#lblIncomingBadge').text('You already joined this vault!');
+                        $('#lblIncomingSlotStatus').text('Contributed ✓');
+                        $('#lblIncomingDesc').text(data.count + ' of 12 secrets collected. Waiting for ' + remaining + ' more friends to unlock & shuffle.');
+                        $('#btnClaimOrAdd').attr('href', '@Url.Action("Userdashboards", "Home")').find('span:last').text('View Live Vault Dashboard');
+                    } else {
+                        $('#lblIncomingSlotStatus').text('Available');
+                        $('#lblIncomingDesc').text('Claim Slot #' + nextSlot + ' in this 12-Box Vault. ' + remaining + ' more needed to shuffle and unlock.');
+                    }
+                }
+            } catch (e) { /* Offline fallback */ }
+        });
+    </script>
+}

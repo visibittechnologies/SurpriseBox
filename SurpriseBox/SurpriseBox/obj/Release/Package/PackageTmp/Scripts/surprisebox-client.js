@@ -1,0 +1,269 @@
+// SurpriseBox Client-Side Zero-Knowledge Engine (IndexedDB + Web Crypto AES-256-GCM)
+var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
+    const DB_NAME = "SurpriseBoxDB";
+    const DB_VERSION = 1;
+
+    // Open or initialize IndexedDB with identity, boxes, and items stores
+    function openDatabase() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains("identity")) {
+                    db.createObjectStore("identity", { keyPath: "id" });
+                }
+                if (!db.objectStoreNames.contains("boxes")) {
+                    db.createObjectStore("boxes", { keyPath: "boxCode" });
+                }
+                if (!db.objectStoreNames.contains("items")) {
+                    const itemStore = db.createObjectStore("items", { keyPath: "id", autoIncrement: true });
+                    itemStore.createIndex("boxCode", "boxCode", { unique: false });
+                }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    // Generate a one-way SHA-256 hash for anonymous participant deduplication
+    async function sha256Hash(input) {
+        const data = new TextEncoder().encode(input);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    // Generate a random AES-256-GCM key and export it as URL-safe base64
+    async function generateBoxKey() {
+        const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+        const raw = await crypto.subtle.exportKey("raw", key);
+        return btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    // Import an AES-256-GCM key from URL-safe base64 string
+    async function importBoxKey(base64Key) {
+        const b64 = base64Key.replace(/-/g, "+").replace(/_/g, "/");
+        const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+
+    // Encrypt plaintext or JSON payload using AES-256-GCM
+    async function encryptPayload(base64Key, plainText) {
+        const key = await importBoxKey(base64Key);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encoded = new TextEncoder().encode(plainText);
+        const cipherBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+        return {
+            cipherText: btoa(String.fromCharCode(...new Uint8Array(cipherBuffer))),
+            iv: btoa(String.fromCharCode(...iv))
+        };
+    }
+
+    // Decrypt ciphertext using AES-256-GCM
+    async function decryptPayload(base64Key, cipherText, ivBase64) {
+        const key = await importBoxKey(base64Key);
+        const iv = Uint8Array.from(atob(ivBase64), c => c.charCodeAt(0));
+        const cipherBytes = Uint8Array.from(atob(cipherText), c => c.charCodeAt(0));
+        const plainBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+        return new TextDecoder().decode(plainBuffer);
+    }
+
+    // Create a new 12-slot SurpriseBox and store metadata in IndexedDB
+    async function createBox(anonSeed, itemType, content, driveFileId) {
+        const db = await openDatabase();
+        const boxCode = "SB-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        const aesKey = await generateBoxKey();
+        const participantHash = await sha256Hash(anonSeed + "_" + boxCode);
+        const encrypted = await encryptPayload(aesKey, JSON.stringify({ itemType, content, driveFileId: driveFileId || null }));
+
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(["boxes", "items"], "readwrite");
+            // Save box metadata with 1/12 count and LOCKED status
+            tx.objectStore("boxes").put({
+                boxCode,
+                aesKey,
+                count: 1,
+                status: "LOCKED",
+                myContributionAdded: true,
+                participants: [participantHash],
+                createdAt: Date.now()
+            });
+            // Save encrypted item without any sender_id
+            tx.objectStore("items").add({
+                boxCode,
+                cipherText: encrypted.cipherText,
+                iv: encrypted.iv,
+                itemType
+            });
+            tx.oncomplete = async () => {
+                // Sync encrypted box metadata to SQL Server (zero PII)
+                try {
+                    await fetch('/Home/CreateBox', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ boxCode, itemType, encryptedRef: encrypted.cipherText, iv: encrypted.iv })
+                    });
+                } catch (e) { /* Offline fallback: kept in IndexedDB */ }
+                resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/Home/IncomingSurprisesBox?box=${boxCode}#key=${aesKey}` });
+            };
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    // Get all boxes from IndexedDB for Userdashboards
+    async function getAllBoxes() {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("boxes", "readonly");
+            const req = tx.objectStore("boxes").getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    // Add an encrypted contribution to an existing box (blocks duplicate participantHash)
+    async function addContribution(boxCode, aesKey, anonSeed, itemType, content, driveFileId) {
+        const db = await openDatabase();
+        const participantHash = await sha256Hash(anonSeed + "_" + boxCode);
+        const encrypted = await encryptPayload(aesKey, JSON.stringify({ itemType, content, driveFileId: driveFileId || null }));
+
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(["boxes", "items"], "readwrite");
+            const boxStore = tx.objectStore("boxes");
+            const getReq = boxStore.get(boxCode);
+
+            getReq.onsuccess = () => {
+                let box = getReq.result || { boxCode, aesKey, count: 0, status: "LOCKED", participants: [], createdAt: Date.now() };
+                // Prevent duplicate entry from the same participantHash
+                if (box.participants.includes(participantHash)) {
+                    resolve({ duplicate: true, count: box.count, status: box.status });
+                    return;
+                }
+                if (box.count >= 12) {
+                    resolve({ full: true, count: 12, status: "UNLOCKED" });
+                    return;
+                }
+
+                box.participants.push(participantHash);
+                box.count = box.participants.length;
+                box.myContributionAdded = true;
+                if (box.count >= 12) box.status = "UNLOCKED";
+
+                boxStore.put(box);
+                tx.objectStore("items").add({
+                    boxCode,
+                    cipherText: encrypted.cipherText,
+                    iv: encrypted.iv,
+                    itemType
+                });
+                tx.oncomplete = async () => {
+                    // Sync encrypted contribution to SQL Server (triggers SignalR live broadcast)
+                    try {
+                        const res = await fetch('/Home/JoinBox', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ boxCode, itemType, encryptedRef: encrypted.cipherText, iv: encrypted.iv })
+                        });
+                        const data = await res.json();
+                        if (data && data.count) {
+                            await saveBoxMeta(boxCode, aesKey, data.count, data.status);
+                            resolve({ duplicate: data.resultCode === 'DUPLICATE', count: data.count, status: data.status });
+                            return;
+                        }
+                    } catch (e) { /* Offline fallback */ }
+                    resolve({ duplicate: false, count: box.count, status: box.status });
+                };
+            };
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    // Save or update box metadata (including #key=) in IndexedDB
+    async function saveBoxMeta(boxCode, aesKey, count, status) {
+        if (!boxCode) return;
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("boxes", "readwrite");
+            const store = tx.objectStore("boxes");
+            const req = store.get(boxCode);
+            req.onsuccess = () => {
+                const existing = req.result || { boxCode, participants: [], createdAt: Date.now() };
+                if (aesKey) existing.aesKey = aesKey;
+                if (typeof count === 'number') existing.count = count;
+                if (status) existing.status = status;
+                store.put(existing);
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    // Purge local aesKey & encrypted items for a box after one-time viewing
+    async function purgeBoxData(boxCode) {
+        if (!boxCode) return;
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(["boxes", "items"], "readwrite");
+            const boxStore = tx.objectStore("boxes");
+            const getReq = boxStore.get(boxCode);
+            getReq.onsuccess = () => {
+                if (getReq.result) {
+                    const updated = getReq.result;
+                    updated.aesKey = "";
+                    updated.status = "EXPIRED";
+                    updated.hasViewed = true;
+                    boxStore.put(updated);
+                }
+            };
+            const itemIndex = tx.objectStore("items").index("boxCode");
+            const cursorReq = itemIndex.openCursor(IDBKeyRange.only(boxCode));
+            cursorReq.onsuccess = (e) => {
+                const cursor = e.target.result;
+                if (cursor) {
+                    cursor.delete();
+                    cursor.continue();
+                }
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    // Decrypt and cryptographically shuffle all 12 items when unlocked
+    async function getShuffledUnlockedItems(boxCode, aesKey) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("items", "readonly");
+            const index = tx.objectStore("items").index("boxCode");
+            const req = index.getAll(boxCode);
+            req.onsuccess = async () => {
+                const rawItems = req.result || [];
+                const decrypted = [];
+                for (const item of rawItems) {
+                    try {
+                        const json = await decryptPayload(aesKey, item.cipherText, item.iv);
+                        decrypted.push(JSON.parse(json));
+                    } catch (e) { /* Skip unreadable item */ }
+                }
+                // Fisher-Yates shuffle for anonymous reveal
+                for (let i = decrypted.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [decrypted[i], decrypted[j]] = [decrypted[j], decrypted[i]];
+                }
+                resolve(decrypted);
+            };
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    return {
+        sha256Hash,
+        createBox,
+        addContribution,
+        saveBoxMeta,
+        purgeBoxData,
+        getAllBoxes,
+        getShuffledUnlockedItems,
+        encryptPayload,
+        decryptPayload
+    };
+})();

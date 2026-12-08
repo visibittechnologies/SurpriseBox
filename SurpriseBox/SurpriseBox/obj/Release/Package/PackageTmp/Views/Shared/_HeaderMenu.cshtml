@@ -1,0 +1,56 @@
+@{
+    var userName = (Session["UserName"] as string) ?? "Maya Lin";
+    var firstName = userName.Split(' ')[0];
+    var userEmail = (Session["UserEmail"] as string) ?? "";
+    var userPic = (Session["UserPicture"] as string) ?? "https://api.dicebear.com/9.x/avataaars/svg?seed=Maya";
+}
+<!-- Fixed/Sticky Top App Bar for all HomeController pages -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-sm border-b border-outline-subtle flex items-center justify-between px-xl py-md">
+    <div class="relative">
+        <button id="btnProfileDropdown" type="button" onclick="document.getElementById('profileDropdownMenu').classList.toggle('hidden')" class="flex items-center gap-md text-left focus:outline-none">
+            <div class="p-0.5 rounded-full bg-gradient-to-tr from-warm-coral via-amber-gold to-primary">
+                <img src="@userPic" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://api.dicebear.com/9.x/avataaars/svg?seed=@firstName';" alt="@userName profile avatar" class="w-10 h-10 rounded-full object-cover border-2 border-surface-card" />
+            </div>
+            <div class="flex flex-col">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Welcome back</span>
+                <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hi, @firstName</h1>
+            </div>
+        </button>
+
+        <!-- Profile Dropdown Menu -->
+        <div id="profileDropdownMenu" class="hidden absolute left-0 mt-sm w-48 max-w-[calc(100vw-2rem)] rounded-lg bg-surface-card border border-outline-subtle shadow-[0_12px_30px_rgba(17,24,39,0.12)] py-xs z-40">
+            <div class="px-lg py-sm border-b border-outline-subtle">
+                <p class="font-label text-label-md text-on-surface truncate">@userName</p>
+                @if (!string.IsNullOrEmpty(userEmail))
+                {
+                    <p class="font-body text-body-sm text-on-surface-muted truncate">@userEmail</p>
+                }
+            </div>
+            <a href="@Url.Action("Profile", "Home")" class="flex items-center gap-sm px-lg py-md font-body text-body-md text-on-surface hover:bg-surface-subtle transition-colors">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">person</span>
+                <span>Profile</span>
+            </a>
+            <div class="border-t border-outline-subtle pt-xs">
+                <a href="@Url.Action("Logout", "Account")" class="flex items-center gap-sm px-lg py-md font-body text-body-md text-warm-coral hover:bg-coral-soft transition-colors">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('click', function (e) {
+                var btn = document.getElementById('btnProfileDropdown');
+                var menu = document.getElementById('profileDropdownMenu');
+                if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        </script>
+    </div>
+
+    <!-- Notification Bell -->
+    <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications, 2 unread" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)] hover:bg-coral-soft hover:text-warm-coral transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="New activity" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-warm-coral ring-2 ring-surface-card"></span>
+    </button>
+</header>

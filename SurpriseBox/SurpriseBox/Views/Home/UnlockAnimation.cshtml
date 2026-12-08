@@ -1,0 +1,229 @@
+﻿@{
+    ViewBag.Title = "12/12 Full-Screen Swipe Reveal";
+}
+
+    <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col p-lg overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+        <!-- Full-Screen Tinder-Style Swipeable Card Stack (Zero Extra Buttons / Zero Distraction) -->
+        <main class="relative flex-1 flex flex-col">
+
+            <!-- Subtle Stacked Cards Behind for Swipe Depth -->
+            <div aria-hidden="true" class="absolute inset-x-4 top-4 bottom-2 rounded-2xl bg-amber-soft border border-amber-gold/30 shadow-[0_6px_20px_rgba(17,24,39,0.05)] rotate-2 scale-[0.95]"></div>
+            <div aria-hidden="true" class="absolute inset-x-2 top-2 bottom-1 rounded-2xl bg-orchid-soft border border-orchid-purple/25 shadow-[0_8px_24px_rgba(17,24,39,0.07)] -rotate-1 scale-[0.97]"></div>
+
+            <!-- Full-Screen Active Surprise Card -->
+            <article id="active-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="swipe-card relative z-20 flex-1 rounded-2xl bg-surface-card p-xl border border-outline-subtle shadow-[0_14px_38px_rgba(17,24,39,0.12)] flex flex-col justify-between gap-lg cursor-grab active:cursor-grabbing anim-pop">
+                <!-- Minimal Top Bar: Anonymous Sender + Deck Counter -->
+                <header class="flex items-center justify-between gap-sm">
+                    <span data-component-id="badge-coral" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-coral-soft text-on-coral-soft">
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility_off</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Anonymous Sender</span>
+                    </span>
+
+                    <span data-component-id="badge-counter" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft">
+                        <span id="card-tag" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">1 / 12</span>
+                    </span>
+                </header>
+
+                <!-- Immersive Photo & Surprise Message -->
+                <div class="flex-1 flex flex-col justify-center gap-xl">
+                    <div id="card-photo-wrap" class="overflow-hidden rounded-xl border border-outline-subtle shadow-sm">
+                        <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=Maya" alt="Two iced matcha lattes and a small gift box on a sunlit wooden table" class="w-full h-72 object-cover pointer-events-none">
+                    </div>
+
+                    <div class="flex flex-col gap-sm">
+                        <h1 id="card-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+                            Sunday Matcha Memory
+                        </h1>
+                        <p id="card-note" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+                            &#34;Still thinking about our Sunday matcha run. Hope this little memory brightens your week!&#34;
+                        </p>
+                    </div>
+
+                    <!-- Voice Memo Waveform -->
+                    <div id="card-audio-wrap" class="hidden rounded-lg bg-gradient-to-r from-primary-soft/50 via-surface to-coral-soft/50 p-md border border-outline-subtle flex items-center gap-md">
+                        <button type="button" aria-label="Play voice memo" class="w-10 h-10 rounded-full bg-gradient-to-br from-primary via-orchid-purple to-warm-coral text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+                            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+                        </button>
+                        <div class="flex-1 flex items-center gap-xs h-8" aria-hidden="true">
+                            <span class="w-1 h-3 rounded-full bg-primary anim-wave" style="animation-delay: 0ms;"></span>
+                            <span class="w-1 h-5 rounded-full bg-primary anim-wave" style="animation-delay: 120ms;"></span>
+                            <span class="w-1 h-7 rounded-full bg-orchid-purple anim-wave" style="animation-delay: 240ms;"></span>
+                            <span class="w-1 h-4 rounded-full bg-orchid-purple anim-wave" style="animation-delay: 360ms;"></span>
+                            <span class="w-1 h-6 rounded-full bg-warm-coral anim-wave" style="animation-delay: 480ms;"></span>
+                            <span class="w-1 h-7 rounded-full bg-warm-coral anim-wave" style="animation-delay: 160ms;"></span>
+                            <span class="w-1 h-5 rounded-full bg-amber-gold anim-wave" style="animation-delay: 280ms;"></span>
+                            <span class="w-1 h-3 rounded-full bg-amber-gold anim-wave" style="animation-delay: 400ms;"></span>
+                            <span class="w-1 h-6 rounded-full bg-mint-teal anim-wave" style="animation-delay: 100ms;"></span>
+                            <span class="w-1 h-4 rounded-full bg-sky-blue anim-wave" style="animation-delay: 220ms;"></span>
+                            <span class="w-1 h-3 rounded-full bg-outline"></span>
+                            <span class="w-1 h-5 rounded-full bg-outline"></span>
+                            <span class="w-1 h-4 rounded-full bg-outline"></span>
+                            <span class="w-1 h-3 rounded-full bg-outline"></span>
+                        </div>
+                        <span id="card-duration" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums shrink-0">0:18</span>
+                    </div>
+                </div>
+
+                <!-- Prev / Swipe Hint / Next Controls -->
+                <footer class="flex items-center justify-between gap-sm pt-xs">
+                    <button id="btnPrevCard" type="button" aria-label="Previous surprise" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-on-surface border border-outline hover:border-primary hover:bg-primary-soft/40 transition-colors font-label text-label-sm">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+                        <span>Prev</span>
+                    </button>
+                    <a id="btnBackDashExpired" href="@Url.Action("Userdashboards", "Home")" class="hidden inline-flex items-center gap-xs px-md py-xs rounded-full bg-warm-coral text-on-primary font-label text-label-sm">
+                        <span>Back to Dashboard</span>
+                    </a>
+                    <span id="lblSwipeHint" class="inline-flex items-center gap-xs text-on-surface-muted font-body text-body-sm">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swipe</span>
+                        <span>Swipe</span>
+                    </span>
+                    <button id="btnNextCard" type="button" aria-label="Next surprise" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity font-label text-label-sm">
+                        <span>Next</span>
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+                    </button>
+                </footer>
+            </article>
+
+        </main>
+
+    </div>
+
+@section scripts {
+    <script>
+        let cards = [
+            { title: 'Loading Surprises...', note: 'Decrypting your 12-Box Vault...', duration: '0:00', showPhoto: false, showAudio: false }
+        ];
+        let idx = 0;
+        const cardEl = document.getElementById('active-card');
+
+        function renderCard(index) {
+            const c = cards[index];
+            if (!c) return;
+            document.getElementById('card-tag').textContent = `${index + 1} / ${cards.length}`;
+            document.getElementById('card-title').textContent = c.title;
+            document.getElementById('card-note').textContent = c.note;
+            document.getElementById('card-duration').textContent = c.duration || '0:00';
+            document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
+            document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
+        }
+
+        function swipeCard(dir, step) {
+            const delta = typeof step === 'number' ? step : 1;
+            cardEl.style.transform = `translateX(${dir * 110}%) rotate(${dir * 12}deg)`;
+            cardEl.style.opacity = '0';
+            setTimeout(() => {
+                idx = (idx + delta + cards.length) % cards.length;
+                renderCard(idx);
+                cardEl.style.transition = 'none';
+                cardEl.style.transform = 'scale(0.96)';
+                cardEl.style.opacity = '0';
+                requestAnimationFrame(() => {
+                    cardEl.style.transition = '';
+                    cardEl.style.transform = '';
+                    cardEl.style.opacity = '1';
+                });
+            }, 240);
+        }
+
+        $('#btnPrevCard').on('click', function () { swipeCard(1, -1); });
+        $('#btnNextCard').on('click', function () { swipeCard(-1, 1); });
+        $(document).on('keydown', function (e) {
+            if (e.key === 'ArrowLeft') swipeCard(1, -1);
+            if (e.key === 'ArrowRight') swipeCard(-1, 1);
+        });
+
+        let startX = null;
+        cardEl.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button')) return;
+            startX = e.clientX;
+        });
+        cardEl.addEventListener('pointermove', (e) => {
+            if (startX === null) return;
+            const dx = e.clientX - startX;
+            cardEl.style.transform = `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+        });
+        cardEl.addEventListener('pointerup', (e) => {
+            if (startX === null) return;
+            const dx = e.clientX - startX;
+            startX = null;
+            if (Math.abs(dx) > 70) swipeCard(dx > 0 ? 1 : -1);
+            else cardEl.style.transform = '';
+        });
+
+        // Fetch shuffled encrypted items from server (or IndexedDB) and decrypt in-browser with #key=
+        $(document).ready(async function () {
+            const params = new URLSearchParams(window.location.search);
+            const boxCode = params.get('box');
+            const aesKey = (window.location.hash || '').replace('#key=', '');
+            if (!boxCode || !aesKey || !window.SurpriseBoxClient) {
+                cards = [{ title: 'Missing Secret Key', note: 'Local #key was cleared from browser storage. Open this box using its original invite link.', duration: '0:00', showPhoto: false, showAudio: false }];
+                renderCard(0);
+                return;
+            }
+            if (SurpriseBoxClient.saveBoxMeta) {
+                await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, 12, 'UNLOCKED');
+            }
+
+            function showExpiredCard(msg) {
+                cards = [{ title: 'SurpriseBox Expired', note: msg, duration: '0:00', showPhoto: false, showAudio: false }];
+                renderCard(0);
+                $('#card-tag').text('Expired');
+                $('#btnPrevCard, #btnNextCard, #lblSwipeHint').addClass('hidden');
+                $('#btnBackDashExpired').removeClass('hidden');
+            }
+
+            let decrypted = [];
+            let serverExpired = false;
+            try {
+                const res = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode));
+                const data = await res.json();
+                if (data && data.success) {
+                    if (data.expired || data.hasViewed || data.status === 'EXPIRED') {
+                        serverExpired = true;
+                        if (SurpriseBoxClient.purgeBoxData) await SurpriseBoxClient.purgeBoxData(boxCode);
+                        showExpiredCard('This SurpriseBox has expired for you. Each unlocked box can only be viewed once per participant.');
+                        return;
+                    }
+                    if (data.items && data.items.length > 0) {
+                        for (const item of data.items) {
+                            try {
+                                const json = await SurpriseBoxClient.decryptPayload(aesKey, item.encryptedRef, item.iv);
+                                decrypted.push(JSON.parse(json));
+                            } catch (e) { /* Skip unreadable item */ }
+                        }
+                    }
+                }
+            } catch (e) { /* Fallback to IndexedDB */ }
+
+            if (!serverExpired && decrypted.length === 0) {
+                decrypted = await SurpriseBoxClient.getShuffledUnlockedItems(boxCode, aesKey);
+            }
+
+            if (decrypted && decrypted.length > 0) {
+                cards = decrypted.map((item, i) => ({
+                    title: (item.itemType || 'text').toUpperCase() + ' Surprise #' + (i + 1),
+                    note: item.content || '',
+                    duration: '0:18',
+                    showPhoto: item.itemType === 'image',
+                    showAudio: item.itemType === 'audio'
+                }));
+                idx = 0;
+                renderCard(0);
+
+                // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)
+                try {
+                    await fetch('/Home/MarkBoxViewed', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ boxCode: boxCode })
+                    });
+                    if (SurpriseBoxClient.purgeBoxData) await SurpriseBoxClient.purgeBoxData(boxCode);
+                } catch (e) { }
+            } else {
+                cards = [{ title: 'Vault Locked', note: 'Collect all 12 surprises or check your secret #key link.', duration: '0:00', showPhoto: false, showAudio: false }];
+                renderCard(0);
+            }
+        });
+    </script>
+}

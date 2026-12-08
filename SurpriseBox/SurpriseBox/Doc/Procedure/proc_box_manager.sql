@@ -1,0 +1,166 @@
+USE [SurpriseBox]
+GO
+
+IF OBJECT_ID('dbo.proc_box_manager', 'P') IS NOT NULL
+    DROP PROCEDURE [dbo].[proc_box_manager]
+GO
+
+CREATE PROCEDURE [dbo].[proc_box_manager]
+    @flag INT = 1, -- 1 = Create Box, 2 = Join/Add Contribution, 3 = Get Status & Shuffled Items, 4 = Get User Boxes, 5 = Mark Box Viewed
+    @box_code VARCHAR(20) = NULL,
+    @anon_hash NVARCHAR(128) = NULL,
+    @item_type VARCHAR(20) = NULL,
+    @encrypted_ref NVARCHAR(MAX) = NULL,
+    @iv VARCHAR(64) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- 1 = Create a new 12-slot SurpriseBox with Slot 1
+    IF (@flag = 1)
+    BEGIN
+        BEGIN TRANSACTION;
+        INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
+        VALUES (@box_code, @anon_hash, 1, 'LOCKED');
+
+        DECLARE @new_box_id BIGINT = SCOPE_IDENTITY();
+
+        INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
+        VALUES (@new_box_id, @anon_hash, 1, @item_type, @encrypted_ref, @iv);
+        COMMIT TRANSACTION;
+
+        SELECT @new_box_id AS box_id, @box_code AS box_code, 1 AS participant_count, 'LOCKED' AS status;
+        RETURN;
+    END
+
+    -- 2 = Join existing box & add encrypted contribution (atomic 12/12 lock)
+    IF (@flag = 2)
+    BEGIN
+        BEGIN TRANSACTION;
+        DECLARE @box_id BIGINT, @count INT, @status VARCHAR(20);
+
+        SELECT @box_id = box_id, @count = participant_count, @status = status
+        FROM [dbo].[tbl_boxes] WITH (UPDLOCK, HOLDLOCK)
+        WHERE box_code = @box_code;
+
+        IF (@box_id IS NULL)
+        BEGIN
+            ROLLBACK TRANSACTION;
+            SELECT 'NOT_FOUND' AS result_code, 0 AS participant_count, 'NOT_FOUND' AS status;
+            RETURN;
+        END
+
+        IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash)
+        BEGIN
+            ROLLBACK TRANSACTION;
+            SELECT 'DUPLICATE' AS result_code, @count AS participant_count, @status AS status;
+            RETURN;
+        END
+
+        IF (@count >= 12 OR @status = 'UNLOCKED')
+        BEGIN
+            ROLLBACK TRANSACTION;
+            SELECT 'FULL' AS result_code, @count AS participant_count, @status AS status;
+            RETURN;
+        END
+
+        SET @count = @count + 1;
+        IF (@count >= 12) SET @status = 'UNLOCKED';
+
+        INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
+        VALUES (@box_id, @anon_hash, @count, @item_type, @encrypted_ref, @iv);
+
+        UPDATE [dbo].[tbl_boxes]
+        SET participant_count = @count,
+            status = @status,
+            unlocked_at = CASE WHEN @status = 'UNLOCKED' THEN GETDATE() ELSE NULL END
+        WHERE box_id = @box_id;
+
+        COMMIT TRANSACTION;
+        SELECT 'OK' AS result_code, @count AS participant_count, @status AS status;
+        RETURN;
+    END
+
+    -- 3 = Get box status and randomly shuffled items (zero anon_hash returned, enforces 14-day TTL & per-user 1-time view)
+    IF (@flag = 3)
+    BEGIN
+        -- Enforce 14-day TTL expiry
+        UPDATE [dbo].[tbl_boxes]
+        SET status = 'EXPIRED'
+        WHERE box_code = @box_code AND status <> 'EXPIRED' AND expires_at < GETDATE();
+
+        DECLARE @has_contributed BIT = 0, @has_viewed BIT = 0;
+        IF (@anon_hash IS NOT NULL AND LEN(@anon_hash) > 0)
+        BEGIN
+            SELECT TOP 1
+                @has_contributed = 1,
+                @has_viewed = ISNULL(p.has_viewed, 0)
+            FROM [dbo].[tbl_box_participants] p
+            INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+            WHERE b.box_code = @box_code AND p.anon_hash = @anon_hash;
+        END
+
+        SELECT TOP 1 box_code, participant_count, status, expires_at, @has_contributed AS has_contributed, @has_viewed AS has_viewed
+        FROM [dbo].[tbl_boxes]
+        WHERE box_code = @box_code;
+
+        SELECT p.item_type, p.encrypted_ref, p.iv
+        FROM [dbo].[tbl_box_participants] p
+        INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+        WHERE b.box_code = @box_code AND b.status = 'UNLOCKED' AND @has_viewed = 0
+        ORDER BY NEWID();
+        RETURN;
+    END
+
+    -- 4 = Get all boxes created or joined by anon_hash (zero PII)
+    IF (@flag = 4)
+    BEGIN
+        UPDATE b
+        SET b.status = 'EXPIRED'
+        FROM [dbo].[tbl_boxes] b
+        INNER JOIN [dbo].[tbl_box_participants] p ON p.box_id = b.box_id
+        WHERE p.anon_hash = @anon_hash AND b.status <> 'EXPIRED' AND b.expires_at < GETDATE();
+
+        SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed
+        FROM [dbo].[tbl_box_participants] p
+        INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+        WHERE p.anon_hash = @anon_hash
+        ORDER BY p.joined_at DESC;
+        RETURN;
+    END
+
+    -- 5 = Mark box as viewed once by anon_hash; expire & purge box when all participants have viewed
+    IF (@flag = 5)
+    BEGIN
+        DECLARE @target_box_id BIGINT;
+        SELECT @target_box_id = box_id FROM [dbo].[tbl_boxes] WHERE box_code = @box_code;
+
+        IF (@target_box_id IS NULL)
+        BEGIN
+            SELECT 'NOT_FOUND' AS result_code;
+            RETURN;
+        END
+
+        UPDATE [dbo].[tbl_box_participants]
+        SET has_viewed = 1,
+            viewed_at = ISNULL(viewed_at, GETDATE())
+        WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
+
+        IF NOT EXISTS (
+            SELECT 1 FROM [dbo].[tbl_box_participants]
+            WHERE box_id = @target_box_id AND ISNULL(has_viewed, 0) = 0
+        )
+        AND EXISTS (
+            SELECT 1 FROM [dbo].[tbl_boxes]
+            WHERE box_id = @target_box_id AND status = 'UNLOCKED'
+        )
+        BEGIN
+            UPDATE [dbo].[tbl_boxes] SET status = 'EXPIRED' WHERE box_id = @target_box_id;
+            UPDATE [dbo].[tbl_box_participants] SET encrypted_ref = '', iv = '' WHERE box_id = @target_box_id;
+        END
+
+        SELECT 'OK' AS result_code;
+        RETURN;
+    END
+END
+GO
