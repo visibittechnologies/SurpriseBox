@@ -11,7 +11,12 @@ CREATE PROCEDURE [dbo].[proc_box_manager]
     @anon_hash NVARCHAR(128) = NULL,
     @item_type VARCHAR(20) = NULL,
     @encrypted_ref NVARCHAR(MAX) = NULL,
-    @iv VARCHAR(64) = NULL
+    @iv VARCHAR(64) = NULL,
+    @file_name NVARCHAR(255) = NULL,
+    @mime_type NVARCHAR(100) = NULL,
+    @file_size_bytes BIGINT = NULL,
+    @drive_file_id NVARCHAR(500) = NULL,
+    @drive_web_view_link NVARCHAR(1000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -160,6 +165,26 @@ BEGIN
         END
 
         SELECT 'OK' AS result_code;
+        RETURN;
+    END
+
+    -- 6 = Save encrypted media blob metadata for Google Drive
+    IF (@flag = 6)
+    BEGIN
+        INSERT INTO [dbo].[tbl_media_blobs]
+        (box_code, anon_hash, file_name, mime_type, file_size_bytes, drive_file_id, drive_web_view_link, encrypted_ref, iv)
+        VALUES (@box_code, @anon_hash, @file_name, @mime_type, ISNULL(@file_size_bytes, 0), @drive_file_id, @drive_web_view_link, @encrypted_ref, @iv);
+        SELECT 'OK' AS result_code;
+        RETURN;
+    END
+
+    -- 7 = Get encrypted media blobs for a box
+    IF (@flag = 7)
+    BEGIN
+        SELECT media_id, box_code, file_name, mime_type, file_size_bytes, drive_file_id, drive_web_view_link, encrypted_ref, iv, created_at
+        FROM [dbo].[tbl_media_blobs]
+        WHERE box_code = @box_code
+        ORDER BY created_at;
         RETURN;
     END
 END

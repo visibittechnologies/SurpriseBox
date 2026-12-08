@@ -207,6 +207,87 @@ namespace SurpriseBox.Controllers
                 return Json(new { success = false, boxes = new List<object>(), message = ex.Message }, JsonRequestBehavior.AllowGet);
             }
         }
+
+        // Upload client-encrypted media blob to Google Drive and save metadata
+        [HttpPost]
+        public async System.Threading.Tasks.Task<ActionResult> UploadMediaToDrive(string boxCode, string fileName, string mimeType, string iv)
+        {
+            try
+            {
+                if (Request.Files.Count == 0) return Json(new { success = false, message = "No file uploaded." });
+                var file = Request.Files[0];
+                long maxBytes = Convert.ToInt64(System.Configuration.ConfigurationManager.AppSettings["MaxMediaSizeBytes"] ?? "26214400");
+                if (file.ContentLength > maxBytes) return Json(new { success = false, message = "File exceeds 25 MB limit." });
+
+                var folderName = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveFolderName"] ?? "SurpriseBox-Media";
+                var userId = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveUserId"] ?? "surprisebox";
+                var driveService = new SurpriseBox.Services.GoogleDriveService();
+                var (driveFileId, webViewLink) = await driveService.UploadFileAsync(file.InputStream, fileName ?? file.FileName, mimeType ?? "application/octet-stream", folderName, userId);
+
+                if (string.IsNullOrEmpty(driveFileId))
+                    return Json(new { success = false, message = "Google Drive not authorized. Visit /GoogleDrive/Authorize first." });
+
+                var anonHash = (Session["AnonSeed"] as string) ?? "";
+                SurpriseBox.BAL.BoxManager.SaveMediaBlob(boxCode, anonHash, fileName ?? file.FileName, mimeType ?? file.ContentType, file.ContentLength, driveFileId, webViewLink, driveFileId, iv ?? "");
+
+                return Json(new { success = true, driveFileId = driveFileId, webViewLink = webViewLink });
+            }
+            catch (Exception ex)
+            {
+                SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "HomeController/UploadMediaToDrive");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        // Download encrypted media blob from Google Drive by fileId
+        [HttpGet]
+        public async System.Threading.Tasks.Task<ActionResult> DownloadMediaFromDrive(string driveFileId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(driveFileId)) return HttpNotFound();
+                var userId = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveUserId"] ?? "surprisebox";
+                var driveService = new SurpriseBox.Services.GoogleDriveService();
+                var stream = await driveService.DownloadFileAsync(driveFileId, userId);
+                if (stream == null) return HttpNotFound();
+                return File(stream, "application/octet-stream");
+            }
+            catch (Exception ex)
+            {
+                SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "HomeController/DownloadMediaFromDrive");
+                return HttpNotFound();
+            }
+        }
+
+        // Get encrypted media blob metadata for an unlocked box
+        [HttpGet]
+        public ActionResult GetMediaBlobsByBox(string boxCode)
+        {
+            try
+            {
+                var dt = SurpriseBox.BAL.BoxManager.GetMediaBlobsByBox(boxCode);
+                var blobs = new List<object>();
+                if (dt != null)
+                {
+                    foreach (System.Data.DataRow r in dt.Rows)
+                    {
+                        blobs.Add(new
+                        {
+                            fileName = r["file_name"].ToString(),
+                            mimeType = r["mime_type"].ToString(),
+                            driveFileId = r["drive_file_id"].ToString(),
+                            iv = r["iv"].ToString()
+                        });
+                    }
+                }
+                return Json(new { success = true, blobs = blobs }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "HomeController/GetMediaBlobsByBox");
+                return Json(new { success = false, blobs = new List<object>() }, JsonRequestBehavior.AllowGet);
+            }
+        }
         #endregion
        
     }

@@ -255,6 +255,38 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         });
     }
 
+    // Encrypt a File object with AES-256-GCM and upload to Google Drive
+    async function uploadEncryptedMedia(boxCode, aesKey, file) {
+        if (!file) return null;
+        if (file.size > 26214400) throw new Error("File exceeds 25 MB limit.");
+        const key = await importBoxKey(aesKey);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const buffer = await file.arrayBuffer();
+        const cipherBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, buffer);
+        const encryptedBlob = new Blob([cipherBuffer], { type: "application/octet-stream" });
+
+        const formData = new FormData();
+        formData.append("file", encryptedBlob, file.name + ".enc");
+        formData.append("boxCode", boxCode);
+        formData.append("fileName", file.name);
+        formData.append("mimeType", file.type || "application/octet-stream");
+        formData.append("iv", btoa(String.fromCharCode(...iv)));
+
+        const res = await fetch('/Home/UploadMediaToDrive', { method: 'POST', body: formData });
+        return await res.json();
+    }
+
+    // Download encrypted media from Google Drive and decrypt it client-side
+    async function downloadAndDecryptMedia(driveFileId, aesKey, ivBase64, mimeType) {
+        const res = await fetch('/Home/DownloadMediaFromDrive?driveFileId=' + encodeURIComponent(driveFileId));
+        if (!res.ok) throw new Error("Failed to download media.");
+        const cipherBuffer = await res.arrayBuffer();
+        const key = await importBoxKey(aesKey);
+        const iv = Uint8Array.from(atob(ivBase64), c => c.charCodeAt(0));
+        const plainBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBuffer);
+        return URL.createObjectURL(new Blob([plainBuffer], { type: mimeType || "application/octet-stream" }));
+    }
+
     return {
         sha256Hash,
         createBox,
@@ -264,6 +296,8 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         getAllBoxes,
         getShuffledUnlockedItems,
         encryptPayload,
-        decryptPayload
+        decryptPayload,
+        uploadEncryptedMedia,
+        downloadAndDecryptMedia
     };
 })();

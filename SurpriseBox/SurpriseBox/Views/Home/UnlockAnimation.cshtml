@@ -106,6 +106,10 @@
             document.getElementById('card-duration').textContent = c.duration || '0:00';
             document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
+            if (c.showPhoto && c.mediaUrl) {
+                const img = document.querySelector('#card-photo-wrap img');
+                if (img) img.src = c.mediaUrl;
+            }
         }
 
         function swipeCard(dir, step) {
@@ -210,6 +214,21 @@
                 }));
                 idx = 0;
                 renderCard(0);
+
+                // Fetch and decrypt Google Drive media blobs for image cards
+                try {
+                    const blobRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(boxCode));
+                    const blobData = await blobRes.json();
+                    if (blobData.success && blobData.blobs) {
+                        for (const b of blobData.blobs) {
+                            const card = cards.find(x => x.showPhoto && x.note.startsWith(b.fileName));
+                            if (card) {
+                                card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, aesKey, b.iv, b.mimeType);
+                            }
+                        }
+                        renderCard(idx);
+                    }
+                } catch (e) { }
 
                 // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)
                 try {

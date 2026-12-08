@@ -54,6 +54,9 @@
     <Reference Include="Google.Apis.Core, Version=1.79.0.0, Culture=neutral, PublicKeyToken=4b01fa6e34db77ab, processorArchitecture=MSIL">
       <HintPath>..\packages\Google.Apis.Core.1.79.0\lib\net462\Google.Apis.Core.dll</HintPath>
     </Reference>
+    <Reference Include="Google.Apis.Drive.v3, Version=1.79.0.4344, Culture=neutral, PublicKeyToken=4b01fa6e34db77ab, processorArchitecture=MSIL">
+      <HintPath>..\packages\Google.Apis.Drive.v3.1.79.0.4344\lib\net462\Google.Apis.Drive.v3.dll</HintPath>
+    </Reference>
     <Reference Include="Microsoft.AspNet.SignalR.Core, Version=2.4.3.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.AspNet.SignalR.Core.2.4.3\lib\net45\Microsoft.AspNet.SignalR.Core.dll</HintPath>
     </Reference>
@@ -167,6 +170,8 @@
     <Compile Include="Models\MyFun\Net.cs" />
     <Compile Include="Models\MyFun\PasswordSecurity.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\GoogleDriveController.cs" />
+    <Compile Include="Service\GoogleDriveService.cs" />
     <Compile Include="Hubs\SurpriseBoxHub.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>

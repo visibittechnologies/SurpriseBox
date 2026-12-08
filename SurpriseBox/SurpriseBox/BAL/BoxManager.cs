@@ -73,6 +73,36 @@ namespace SurpriseBox.BAL
             };
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
         }
+
+        // Flag 6: Save encrypted media blob metadata for Google Drive
+        public static DataTable SaveMediaBlob(string boxCode, string anonHash, string fileName, string mimeType, long fileSizeBytes, string driveFileId, string driveWebViewLink, string encryptedRef, string iv)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", 6),
+                new SqlParameter("@box_code", boxCode ?? ""),
+                new SqlParameter("@anon_hash", anonHash ?? ""),
+                new SqlParameter("@file_name", fileName ?? ""),
+                new SqlParameter("@mime_type", mimeType ?? ""),
+                new SqlParameter("@file_size_bytes", fileSizeBytes),
+                new SqlParameter("@drive_file_id", driveFileId ?? ""),
+                new SqlParameter("@drive_web_view_link", driveWebViewLink ?? ""),
+                new SqlParameter("@encrypted_ref", encryptedRef ?? ""),
+                new SqlParameter("@iv", iv ?? "")
+            };
+            return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
+        }
+
+        // Flag 7: Get encrypted media blobs for a box
+        public static DataTable GetMediaBlobsByBox(string boxCode)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", 7),
+                new SqlParameter("@box_code", boxCode ?? "")
+            };
+            return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
+        }
         #endregion
     }
 }

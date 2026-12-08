@@ -54,6 +54,7 @@ E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Antlr3.Runtime.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Auth.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Core.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.dll
+E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Drive.v3.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.AspNet.SignalR.Core.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.AspNet.SignalR.SystemWeb.dll
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll
@@ -77,6 +78,8 @@ E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Auth.pdb
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Auth.xml
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Core.pdb
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Core.xml
+E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Drive.v3.pdb
+E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Google.Apis.Drive.v3.xml
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.AspNet.SignalR.Core.pdb
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.AspNet.SignalR.Core.xml
 E:\Git\SurpriseBox\SurpriseBox\SurpriseBox\bin\Microsoft.AspNet.SignalR.SystemWeb.pdb

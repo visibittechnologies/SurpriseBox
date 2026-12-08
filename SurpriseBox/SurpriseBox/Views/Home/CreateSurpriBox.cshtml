@@ -234,6 +234,11 @@
                 }
 
                 const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
+                // Upload encrypted media file to Google Drive if selected
+                const mediaFile = $('#fileMediaInput')[0]?.files[0];
+                if (activeType !== 'text' && activeType !== 'link' && mediaFile) {
+                    await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
+                }
                 if (typeof BroadcastChannel !== 'undefined') {
                     new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
                 }

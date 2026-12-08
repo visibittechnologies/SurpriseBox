@@ -74,3 +74,25 @@ flowchart LR
 - **Full Media Blob Storage (Google Drive API)**: Store encrypted large image/audio/video blobs (up to 25 MB) via `driveFileId` instead of filename-only metadata.
 - **Production Deployment (`https://mysteryboxes.me`)**: IIS hosting, production SQL connection string, and live OAuth verification.
 - **Capacitor Mobile App & Push Notifications**: Android/iOS packaging and unlock notifications.
+
+---
+
+## 6. Developer Guide: How AES-256-GCM E2EE Works in SurpriseBox
+
+### 1. E2EE (End-to-End Encryption) Kya Hota Hai?
+- **Normal App:** Photo/text server par plain format me jata hai, jise server/admin dekh sakta hai.
+- **SurpriseBox (E2EE):** Photo/text **sender ke browser me hi encrypt (lock)** hota hai aur **receiver ke browser me hi decrypt (unlock)** hota hai. SQL Server aur Google Drive par sirf encrypted `.enc` bytes jate hain — server ya Drive kabhi original content nahi dekh sakte.
+
+### 2. AES-256-GCM Breakdown
+1. **AES (Advanced Encryption Standard):** Industry-standard symmetric encryption algorithm.
+2. **256 (Key Size):** Har box ke liye **256-bit (32-byte)** ki random `aesKey` banti hai, jise brute-force karna practically impossible hai.
+3. **GCM (Galois/Counter Mode):** Confidentiality + Tamper-Proof Integrity dono deta hai. Agar Google Drive ya DB me `.enc` file ka 1 byte bhi modify ho jaye, to decrypt fail ho jata hai.
+
+### 3. `IV` (Initialization Vector)
+- Har encryption par browser ek **naya random 12-byte `iv`** generate karta hai, taaki same message bhi har baar alag ciphertext banaye.
+
+### 4. Step-by-Step Flow in SurpriseBox
+1. **Create:** Browser `crypto.subtle.generateKey` se random `aesKey` banata hai.
+2. **Encrypt:** `crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, data)` se text/media lock hota hai.
+3. **Upload:** Encrypted `.enc` blob **Google Drive** (`SurpriseBox-Media/`) me aur `iv` **SQL Server** (`tbl_media_blobs`) me save hota hai. `aesKey` sirf URL fragment (`#key=...`) me rehta hai (server par kabhi nahi jata).
+4. **Decrypt (12/12 Unlock):** Receiver ka browser Drive se `.enc` file fetch karke `#key=` aur `iv` ke saath `crypto.subtle.decrypt(...)` chalata hai aur original media/text render karta hai.
