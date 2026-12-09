@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "12-Box Vault";
 }
 
@@ -63,18 +63,15 @@
                 </footer>
             </section>
 
-            <!-- Quick Links Row -->
-            <section aria-label="Quick actions" class="grid grid-cols-2 gap-sm anim-pop" style="animation-delay: 110ms;">
-                <a href="@Url.Action("CreateSurpriBox", "Home")" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-xs rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-sm py-md shadow-[0_6px_16px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform duration-state-change whitespace-nowrap">
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-                    <span data-design-text-token="label-md" class="font-label text-label-md">Create Surprise Box</span>
-                </a>
-
-                <button id="btnOpenPendingModal" type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-xs rounded-lg bg-surface-card text-on-surface px-sm py-md border border-outline shadow-[0_2px_10px_rgba(17,24,39,0.03)] hover:bg-coral-soft hover:border-warm-coral/30 transition-colors duration-state-change whitespace-nowrap">
-                    <span data-design-text-token="label-md" class="font-label text-label-md">Reply to Pending</span>
-                    <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-xs rounded-full bg-coral-soft text-on-coral-soft">
-                        <span id="lblPendingBoxesCount" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">0</span>
-                    </span>
+            <!-- 2-Tab Inbox / Outbox Switcher -->
+            <section aria-label="Inbox and Outbox" class="grid grid-cols-2 gap-sm anim-pop" style="animation-delay: 110ms;">
+                <button type="button" data-role="INBOX" class="role-tab inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-sm py-md shadow-[0_6px_16px_rgba(79,70,229,0.24)] transition-colors whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inbox</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Inbox</span>
+                </button>
+                <button type="button" data-role="OUTBOX" class="role-tab inline-flex items-center justify-center gap-xs rounded-lg bg-surface-card text-on-surface-muted border border-outline px-sm py-md transition-colors whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">outbox</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Outbox</span>
                 </button>
             </section>
 
@@ -179,6 +176,7 @@
                         count: sb.count,
                         status: sb.status,
                         hasViewed: !!sb.hasViewed,
+                        boxRole: sb.boxRole || 'INBOX',
                         aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
                     }));
                     // Sync latest server count & status back into IndexedDB
@@ -193,6 +191,9 @@
             if (mergedBoxes.length === 0 && localBoxes.length > 0) {
                 mergedBoxes = localBoxes.slice().reverse();
             }
+
+            // Hide expired or already-viewed boxes from Inbox & Outbox
+            mergedBoxes = mergedBoxes.filter(b => !b.hasViewed && b.status !== 'EXPIRED');
 
             const lockedCount = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length;
             $('#lblPendingBoxesCount').text(lockedCount);
@@ -212,24 +213,33 @@
                 return;
             }
 
-            let activeBox = mergedBoxes[0];
+            let activeRole = 'INBOX';
 
-            function renderBoxSelector() {
-                if (mergedBoxes.length <= 1) {
-                    $('#boxSelectorRow').addClass('hidden').empty();
-                    return;
-                }
-                let pills = '';
-                mergedBoxes.forEach((b, idx) => {
-                    const isActive = b.boxCode === activeBox.boxCode;
-                    const cls = isActive
-                        ? 'bg-primary text-on-primary border-primary'
-                        : 'bg-surface-card text-on-surface-muted border-outline hover:border-primary';
-                    const label = (b.hasViewed || b.status === 'EXPIRED') ? (b.boxCode + ' (Expired)') : (b.boxCode + ' (' + b.count + '/12)');
-                    pills += '<button type="button" data-box-idx="' + idx + '" class="box-pill shrink-0 px-md py-xs rounded-full border font-mono text-mono-sm transition-colors ' + cls + '">' + label + '</button>';
-                });
-                $('#boxSelectorRow').html(pills).removeClass('hidden');
+            // Compute per-user Inbox (received/replied) and Outbox (created) lists
+            function getTabBoxes(role) {
+                if (role === 'OUTBOX') return mergedBoxes.filter(b => b.boxRole === 'OUTBOX');
+                return mergedBoxes.filter(b => b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.count > 1));
             }
+
+            // Render Vault Dashboard for the active tab (Inbox or Outbox)
+            function renderActiveTab() {
+                const list = getTabBoxes(activeRole);
+                const count = Math.min(list.length, 12);
+                const status = (activeRole === 'INBOX' && count >= 12) ? 'UNLOCKED' : 'LOCKED';
+                activeBox = list[0] || null;
+                renderVaultDashboard(count, status, activeBox);
+                $('#boxSelectorRow').addClass('hidden').empty();
+            }
+
+            let activeBox = getTabBoxes(activeRole)[0] || null;
+            function renderBoxSelector() { $('#boxSelectorRow').addClass('hidden').empty(); }
+
+            $(document).on('click', '.role-tab', function () {
+                activeRole = $(this).attr('data-role');
+                $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
+                $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]');
+                renderActiveTab();
+            });
 
             $(document).on('click', '.box-pill', function () {
                 const idx = parseInt($(this).attr('data-box-idx'), 10);
@@ -252,8 +262,7 @@
                 setTimeout(() => $('#lblVaultSlotsCount').text(activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open'), 2000);
             };
 
-            renderBoxSelector();
-            renderVaultDashboard(activeBox.count, activeBox.status, activeBox);
+            renderActiveTab();
 
             // Wire Reply to Pending modal sheet with live locked boxes
             function renderPendingModal() {

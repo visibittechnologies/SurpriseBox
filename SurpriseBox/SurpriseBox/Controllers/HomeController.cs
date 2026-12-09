@@ -74,6 +74,9 @@ namespace SurpriseBox.Controllers
             {
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.CreateBox(boxCode, anonHash, itemType, encryptedRef, iv);
+                if (dt != null && dt.Rows.Count > 0 && dt.Rows[0]["status"].ToString() == "LIMIT_REACHED")
+                    return Json(new { success = false, resultCode = "LIMIT_REACHED", message = "Max 2 active boxes allowed." });
+
                 return Json(new { success = true, boxCode = boxCode, count = 1, status = "LOCKED" });
             }
             catch (Exception ex)
@@ -195,7 +198,8 @@ namespace SurpriseBox.Controllers
                             boxCode = r["box_code"].ToString(),
                             count = Convert.ToInt32(r["participant_count"]),
                             status = r["status"].ToString(),
-                            hasViewed = r.Table.Columns.Contains("has_viewed") && Convert.ToBoolean(r["has_viewed"])
+                            hasViewed = r.Table.Columns.Contains("has_viewed") && Convert.ToBoolean(r["has_viewed"]),
+                            boxRole = r.Table.Columns.Contains("box_role") ? r["box_role"].ToString() : "INBOX"
                         });
                     }
                 }

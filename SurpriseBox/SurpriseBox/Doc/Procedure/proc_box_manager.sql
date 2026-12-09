@@ -21,9 +21,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- 1 = Create a new 12-slot SurpriseBox with Slot 1
+    -- 1 = Create a new 12-slot SurpriseBox with Slot 1 (max 2 active LOCKED boxes per user)
     IF (@flag = 1)
     BEGIN
+        IF (SELECT COUNT(1) FROM [dbo].[tbl_boxes] WHERE creator_anon_hash = @anon_hash AND status = 'LOCKED') >= 2
+        BEGIN
+            SELECT 0 AS box_id, @box_code AS box_code, 0 AS participant_count, 'LIMIT_REACHED' AS status;
+            RETURN;
+        END
+
         BEGIN TRANSACTION;
         INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
         VALUES (@box_code, @anon_hash, 1, 'LOCKED');
@@ -112,7 +118,7 @@ BEGIN
         SELECT p.item_type, p.encrypted_ref, p.iv
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-        WHERE b.box_code = @box_code AND b.status = 'UNLOCKED' AND @has_viewed = 0
+        WHERE b.box_code = @box_code AND b.status = 'UNLOCKED' AND @has_viewed = 0 AND p.anon_hash <> @anon_hash
         ORDER BY NEWID();
         RETURN;
     END
@@ -126,7 +132,8 @@ BEGIN
         INNER JOIN [dbo].[tbl_box_participants] p ON p.box_id = b.box_id
         WHERE p.anon_hash = @anon_hash AND b.status <> 'EXPIRED' AND b.expires_at < GETDATE();
 
-        SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed
+        SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed,
+               CASE WHEN b.creator_anon_hash = @anon_hash THEN 'OUTBOX' ELSE 'INBOX' END AS box_role
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
         WHERE p.anon_hash = @anon_hash

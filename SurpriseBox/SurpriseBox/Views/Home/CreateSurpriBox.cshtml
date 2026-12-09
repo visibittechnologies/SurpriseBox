@@ -234,6 +234,10 @@
                 }
 
                 const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
+                if (box && box.limitReached) {
+                    $('#lblSealError').text(box.message || 'Max 2 active boxes allowed.').removeClass('hidden');
+                    return;
+                }
                 // Upload encrypted media file to Google Drive if selected
                 const mediaFile = $('#fileMediaInput')[0]?.files[0];
                 if (activeType !== 'text' && activeType !== 'link' && mediaFile) {
