@@ -72,6 +72,9 @@ namespace SurpriseBox.Controllers
         {
             try
             {
+                if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
+                    return Json(new { success = false, message = "Message exceeds maximum allowed length." });
+
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.CreateBox(boxCode, anonHash, itemType, encryptedRef, iv);
                 if (dt != null && dt.Rows.Count > 0 && dt.Rows[0]["status"].ToString() == "LIMIT_REACHED")
@@ -91,6 +94,9 @@ namespace SurpriseBox.Controllers
         {
             try
             {
+                if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
+                    return Json(new { success = false, message = "Message exceeds maximum allowed length." });
+
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.JoinBox(boxCode, anonHash, itemType, encryptedRef, iv);
                 if (dt == null || dt.Rows.Count == 0)

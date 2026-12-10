@@ -232,6 +232,10 @@
                         return;
                     }
                     const caption = ($('#txtMediaCaption').val() || '').trim();
+                    if (caption.length > 200) {
+                        $('#lblSealError').text('Caption cannot exceed 200 characters.').removeClass('hidden');
+                        return;
+                    }
                     content = file.name + ' (' + Math.round(file.size / 1024) + ' KB)' + (caption ? ' — ' + caption : '');
                 }
 
