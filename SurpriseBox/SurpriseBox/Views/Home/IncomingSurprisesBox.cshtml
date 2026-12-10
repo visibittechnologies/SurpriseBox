@@ -71,6 +71,9 @@
                         </span>
                         <span id="lblClaimBtnText" data-design-text-token="label-lg" class="font-label text-label-lg">Claim this box</span>
                     </a>
+                    <a id="btnSkipToDashboard" href="@Url.Action("Userdashboards", "Home")" class="hidden w-full inline-flex items-center justify-center rounded-lg border border-outline bg-surface-card text-on-surface-muted px-md py-sm font-label text-label-md hover:border-primary transition-colors">
+                        Skip &amp; Go to Dashboard
+                    </a>
                     <p id="lblIncomingFooterNote" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-pretty">
                         Your secret is encrypted in your browser before sealing.
                     </p>
@@ -151,7 +154,7 @@
                     $('[role="progressbar"]').attr('aria-valuenow', data.count);
                     $('[role="progressbar"] > div').css('width', pct + '%');
                     $('[data-component-id="badge-added"] span:last').text(data.count + ' / 12 Filled');
-                    $('#lblIncomingSlot').text('Surprise #' + nextSlot);
+                    $('#lblIncomingSlot').text('Surprise Box');
 
                     if (data.hasContributed) {
                         $('#lblIncomingBadge').text('You already joined this vault!');
@@ -160,7 +163,7 @@
                         $('#btnClaimOrAdd').attr('href', '@Url.Action("Userdashboards", "Home")').find('span:last').text('View Live Vault Dashboard');
                     } else {
                         $('#lblIncomingSlotStatus').text('Available');
-                        $('#lblIncomingDesc').text('Claim Slot #' + nextSlot + ' in this 12-Box Vault. ' + remaining + ' more needed to shuffle and unlock.');
+                        $('#lblIncomingDesc').text('Claim this Surprise Box to add it to your Inbox. You can optionally send a secret reply back!');
                     }
                 }
             } catch (e) { /* Offline fallback */ }
@@ -185,6 +188,7 @@
                 if (data && data.success) {
                     isClaimed = true;
                     $('#lblClaimBtnText').text('Add My Secret');
+                    $('#btnSkipToDashboard').removeClass('hidden');
                     $('#lblIncomingFooterNote').text('Box Claimed! ✓ You can now optionally add your secret.');
                 }
             });
