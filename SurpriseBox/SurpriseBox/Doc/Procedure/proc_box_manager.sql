@@ -61,7 +61,7 @@ BEGIN
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash)
+        IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash AND item_type <> 'claimed')
         BEGIN
             ROLLBACK TRANSACTION;
             SELECT 'DUPLICATE' AS result_code, @count AS participant_count, @status AS status;
@@ -78,8 +78,17 @@ BEGIN
         SET @count = @count + 1;
         IF (@count >= 12) SET @status = 'UNLOCKED';
 
-        INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
-        VALUES (@box_id, @anon_hash, @count, @item_type, @encrypted_ref, @iv);
+        IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash AND item_type = 'claimed')
+        BEGIN
+            UPDATE [dbo].[tbl_box_participants]
+            SET slot_order = @count, item_type = @item_type, encrypted_ref = @encrypted_ref, iv = @iv
+            WHERE box_id = @box_id AND anon_hash = @anon_hash;
+        END
+        ELSE
+        BEGIN
+            INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
+            VALUES (@box_id, @anon_hash, @count, @item_type, @encrypted_ref, @iv);
+        END
 
         UPDATE [dbo].[tbl_boxes]
         SET participant_count = @count,
