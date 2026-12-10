@@ -50,7 +50,7 @@
                             <span id="lblCharCount" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">0 / 280</span>
                         </div>
 
-                        <textarea id="txtSecretMessage" rows="4" maxlength="280" placeholder="Write a secret note, wish, or confession..." class="w-full rounded-md bg-surface border border-outline p-lg font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-none"></textarea>
+                        <textarea id="txtSecretMessage" rows="4" maxlength="280" placeholder="Write a secret note, wish, or confession..." class="w-full rounded-md bg-surface border border-outline p-lg font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-y"></textarea>
                     </label>
 
                     <!-- Small Preview Area -->
@@ -78,7 +78,7 @@
                 <div role="tabpanel" id="panel-media" class="hidden rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex-col gap-md">
                     <span id="lblMediaTitle" class="font-label text-label-md text-on-surface">Upload File (Max 25 MB)</span>
                     <input id="fileMediaInput" type="file" class="w-full text-body-sm text-on-surface-muted file:mr-md file:py-sm file:px-lg file:rounded-md file:border-0 file:bg-primary-soft file:text-primary file:font-label" />
-                    <input id="txtMediaCaption" type="text" maxlength="200" placeholder="Add a caption (optional)..." class="w-full mt-sm rounded-md border border-outline bg-surface px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary" />
+                    <textarea id="txtMediaCaption" rows="2" maxlength="200" placeholder="Add a caption (optional)..." class="w-full mt-sm rounded-md border border-outline bg-surface px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary resize-y"></textarea>
                     <span id="lblMediaError" class="hidden font-body text-body-sm text-warm-coral"></span>
                 </div>
 
