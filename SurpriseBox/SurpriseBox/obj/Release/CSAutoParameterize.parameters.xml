@@ -1,6 +1,0 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<parameters>
-  <parameter name="Surprise_box-Web.config Connection String" description="Surprise_box Connection String used in web.config by the application to access the database." defaultValue="Data Source=(localdb)\VSDigiCRM2025;Initial Catalog=SurpriseBox;Integrated Security=True;MultipleActiveResultSets=True" tags="SqlConnectionString">
-    <parameterEntry kind="XmlFile" scope="e:\\Git\\SurpriseBox\\SurpriseBox\\SurpriseBox\\obj\\Release\\Package\\PackageTmp\\Web\.config$" match="/configuration/connectionStrings/add[@name='Surprise_box']/@connectionString" />
-  </parameter>
-</parameters>
