@@ -81,7 +81,7 @@
             <!-- 3x4 Vault Grid (4 Colorful Locked Mystery Boxes + 8 Empty Invite Slots) -->
             <section aria-label="12-Box Vault Grid" class="flex flex-col gap-md">
                 <div class="flex items-center justify-between">
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Vault Slots</h3>
+                    <h3 id="lblTabGridTitle" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Inbox Boxes</h3>
                     <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums"><span id="lblVaultSlotsCount">0 filled · 12 open</span></span>
                 </div>
 
@@ -176,6 +176,7 @@
                         count: sb.count,
                         status: sb.status,
                         hasViewed: !!sb.hasViewed,
+                        hasReplied: !!sb.hasReplied,
                         boxRole: sb.boxRole || 'INBOX',
                         aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
                     }));
@@ -218,7 +219,7 @@
             // Compute per-user Inbox (received/replied) and Outbox (created) lists
             function getTabBoxes(role) {
                 if (role === 'OUTBOX') return mergedBoxes.filter(b => b.boxRole === 'OUTBOX');
-                return mergedBoxes.filter(b => b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.count > 1));
+                return mergedBoxes.filter(b => b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied));
             }
 
             // Render Vault Dashboard for the active tab (Inbox or Outbox)
@@ -227,6 +228,7 @@
                 const count = Math.min(list.length, 12);
                 const status = (activeRole === 'INBOX' && count >= 12) ? 'UNLOCKED' : 'LOCKED';
                 activeBox = list[0] || null;
+                $('#lblTabGridTitle').text(activeRole === 'OUTBOX' ? 'Outbox Boxes' : 'Inbox Boxes');
                 renderVaultDashboard(count, status, activeBox);
                 $('#boxSelectorRow').addClass('hidden').empty();
             }

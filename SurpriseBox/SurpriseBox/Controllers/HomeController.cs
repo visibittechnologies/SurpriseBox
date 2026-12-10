@@ -199,6 +199,7 @@ namespace SurpriseBox.Controllers
                             count = Convert.ToInt32(r["participant_count"]),
                             status = r["status"].ToString(),
                             hasViewed = r.Table.Columns.Contains("has_viewed") && Convert.ToBoolean(r["has_viewed"]),
+                            hasReplied = r.Table.Columns.Contains("has_replied") && Convert.ToBoolean(r["has_replied"]),
                             boxRole = r.Table.Columns.Contains("box_role") ? r["box_role"].ToString() : "INBOX"
                         });
                     }
@@ -290,6 +291,26 @@ namespace SurpriseBox.Controllers
             {
                 SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "HomeController/GetMediaBlobsByBox");
                 return Json(new { success = false, blobs = new List<object>() }, JsonRequestBehavior.AllowGet);
+            }
+        }
+        // Claim a box link (1-user-per-link; adds to Receiver Inbox)
+        [HttpPost]
+        public ActionResult ClaimBox(string boxCode)
+        {
+            try
+            {
+                var anonHash = (Session["AnonSeed"] as string) ?? "";
+                if (string.IsNullOrEmpty(anonHash) || string.IsNullOrEmpty(boxCode))
+                    return Json(new { success = false, resultCode = "INVALID" });
+
+                var dt = SurpriseBox.BAL.BoxManager.ClaimBox(boxCode, anonHash);
+                var resultCode = (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["result_code"].ToString() : "ERROR";
+                return Json(new { success = resultCode == "OK", resultCode = resultCode });
+            }
+            catch (Exception ex)
+            {
+                SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "HomeController/ClaimBox");
+                return Json(new { success = false, message = ex.Message });
             }
         }
         #endregion

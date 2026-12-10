@@ -17,6 +17,8 @@ BEGIN
         [created_date] [datetime] NOT NULL DEFAULT(GETDATE()),
         [expires_at] [datetime] NOT NULL DEFAULT(DATEADD(DAY, 14, GETDATE())),
         [unlocked_at] [datetime] NULL,
+        [claimed_by_anon_hash] [nvarchar](128) NULL,
+        [has_replied] [bit] NOT NULL DEFAULT(0),
         CONSTRAINT [PK_tbl_boxes] PRIMARY KEY CLUSTERED ([box_id] ASC),
         CONSTRAINT [UQ_tbl_boxes_code] UNIQUE NONCLUSTERED ([box_code] ASC)
     )

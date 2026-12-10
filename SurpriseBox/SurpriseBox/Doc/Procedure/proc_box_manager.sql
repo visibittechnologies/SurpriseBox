@@ -84,6 +84,7 @@ BEGIN
         UPDATE [dbo].[tbl_boxes]
         SET participant_count = @count,
             status = @status,
+            has_replied = 1,
             unlocked_at = CASE WHEN @status = 'UNLOCKED' THEN GETDATE() ELSE NULL END
         WHERE box_id = @box_id;
 
@@ -133,6 +134,7 @@ BEGIN
         WHERE p.anon_hash = @anon_hash AND b.status <> 'EXPIRED' AND b.expires_at < GETDATE();
 
         SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed,
+               ISNULL(b.has_replied, 0) AS has_replied,
                CASE WHEN b.creator_anon_hash = @anon_hash THEN 'OUTBOX' ELSE 'INBOX' END AS box_role
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
@@ -192,6 +194,42 @@ BEGIN
         FROM [dbo].[tbl_media_blobs]
         WHERE box_code = @box_code
         ORDER BY created_at;
+        RETURN;
+    END
+
+    -- 8 = Claim a box link (1-user-per-link; adds to Receiver Inbox without incrementing Sender Inbox)
+    IF (@flag = 8)
+    BEGIN
+        BEGIN TRANSACTION;
+        DECLARE @c_box_id BIGINT, @c_claimed NVARCHAR(128), @c_creator NVARCHAR(128);
+        SELECT @c_box_id = box_id, @c_claimed = claimed_by_anon_hash, @c_creator = creator_anon_hash
+        FROM [dbo].[tbl_boxes] WITH (UPDLOCK, HOLDLOCK)
+        WHERE box_code = @box_code;
+
+        IF (@c_box_id IS NULL)
+        BEGIN
+            ROLLBACK TRANSACTION;
+            SELECT 'NOT_FOUND' AS result_code;
+            RETURN;
+        END
+
+        IF (@c_claimed IS NOT NULL AND @c_claimed <> @anon_hash)
+        BEGIN
+            ROLLBACK TRANSACTION;
+            SELECT 'ALREADY_CLAIMED' AS result_code;
+            RETURN;
+        END
+
+        UPDATE [dbo].[tbl_boxes] SET claimed_by_anon_hash = @anon_hash WHERE box_id = @c_box_id;
+
+        IF NOT EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @c_box_id AND anon_hash = @anon_hash)
+        BEGIN
+            INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
+            VALUES (@c_box_id, @anon_hash, 0, 'claimed', '', '');
+        END
+
+        COMMIT TRANSACTION;
+        SELECT 'OK' AS result_code;
         RETURN;
     END
 END

@@ -78,6 +78,7 @@
                 <div role="tabpanel" id="panel-media" class="hidden rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex-col gap-md">
                     <span id="lblMediaTitle" class="font-label text-label-md text-on-surface">Upload File (Max 25 MB)</span>
                     <input id="fileMediaInput" type="file" class="w-full text-body-sm text-on-surface-muted file:mr-md file:py-sm file:px-lg file:rounded-md file:border-0 file:bg-primary-soft file:text-primary file:font-label" />
+                    <input id="txtMediaCaption" type="text" maxlength="200" placeholder="Add a caption (optional)..." class="w-full mt-sm rounded-md border border-outline bg-surface px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary" />
                     <span id="lblMediaError" class="hidden font-body text-body-sm text-warm-coral"></span>
                 </div>
 
@@ -230,7 +231,8 @@
                         $('#lblSealError').text('Please upload a file before sealing the box.').removeClass('hidden');
                         return;
                     }
-                    content = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+                    const caption = ($('#txtMediaCaption').val() || '').trim();
+                    content = file.name + ' (' + Math.round(file.size / 1024) + ' KB)' + (caption ? ' — ' + caption : '');
                 }
 
                 const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
