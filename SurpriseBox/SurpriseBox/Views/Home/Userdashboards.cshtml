@@ -323,18 +323,13 @@
                     const target = mergedBoxes.find(b => b.boxCode === boxCode);
                     if (target) {
                         target.count = newCount;
+                        target.hasReplied = true;
                         target.status = newStatus;
                     }
                     if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
                         SurpriseBoxClient.saveBoxMeta(boxCode, null, newCount, newStatus);
                     }
-                    if (activeBox && boxCode === activeBox.boxCode) {
-                        activeBox.count = newCount;
-                        activeBox.status = newStatus;
-                        renderVaultDashboard(activeBox.count, activeBox.status, activeBox);
-                    }
-                    $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length);
-                    renderBoxSelector();
+                    renderActiveTab();
                 };
                 hub.client.boxUnlocked = function (boxCode) {
                     const target = mergedBoxes.find(b => b.boxCode === boxCode);

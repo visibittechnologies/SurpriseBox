@@ -311,6 +311,11 @@ namespace SurpriseBox.Controllers
 
                 var dt = SurpriseBox.BAL.BoxManager.ClaimBox(boxCode, anonHash);
                 var resultCode = (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["result_code"].ToString() : "ERROR";
+                if (resultCode == "OK")
+                {
+                    var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
+                    hub.Clients.Group(boxCode).boxClaimed(boxCode);
+                }
                 return Json(new { success = resultCode == "OK", resultCode = resultCode });
             }
             catch (Exception ex)
