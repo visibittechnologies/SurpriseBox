@@ -41,5 +41,17 @@ namespace SurpriseBox.BAL
             };
             return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
         }
+
+        // Save FCM device token for anonHash
+        public static DataTable SaveDeviceToken(string anonHash, string token)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", "SAVE_TOKEN"),
+                new SqlParameter("@anon_hash", anonHash ?? ""),
+                new SqlParameter("@message", token ?? "")
+            };
+            return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
+        }
     }
 }

@@ -66,12 +66,14 @@ namespace SurpriseBox.Controllers
             }
         }
 
-        // Save Firebase Web Push device token in Session for current user
+        // Save Firebase Web Push device token in SQL for current user
         [HttpPost]
         public ActionResult SaveDeviceToken(string token)
         {
-            if (string.IsNullOrEmpty(token)) return Json(new { success = false });
+            var anonHash = (Session["AnonSeed"] as string) ?? "";
+            if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(anonHash)) return Json(new { success = false });
             Session["FcmDeviceToken"] = token;
+            SurpriseBox.BAL.NotificationManager.SaveDeviceToken(anonHash, token);
             return Json(new { success = true });
         }
     }

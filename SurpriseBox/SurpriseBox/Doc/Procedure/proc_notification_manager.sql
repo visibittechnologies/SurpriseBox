@@ -49,5 +49,13 @@ BEGIN
         SELECT 'OK' AS result_code;
         RETURN;
     END
+
+    -- Save FCM device token for closed-browser push
+    IF (@flag = 'SAVE_TOKEN')
+    BEGIN
+        UPDATE dbo.tbl_user SET fcm_token = @message WHERE anon_hash = @anon_hash;
+        SELECT 'OK' AS result_code;
+        RETURN;
+    END
 END
 GO
