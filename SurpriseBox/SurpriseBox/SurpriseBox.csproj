@@ -172,6 +172,8 @@
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\GoogleDriveController.cs" />
     <Compile Include="Service\GoogleDriveService.cs" />
+    <Compile Include="Controllers\NotificationController.cs" />
+    <Compile Include="BAL\NotificationManager.cs" />
     <Compile Include="Hubs\SurpriseBoxHub.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>

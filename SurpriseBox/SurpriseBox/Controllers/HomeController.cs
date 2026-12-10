@@ -107,8 +107,10 @@ namespace SurpriseBox.Controllers
                 var status = dt.Rows[0]["status"].ToString();
 
                 // Broadcast live X/12 progress or 12/12 unlock via SignalR
+                SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
                 var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                 hub.Clients.Group(boxCode).boxProgressUpdated(boxCode, count);
+                hub.Clients.Group(boxCode).notificationReceived(boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
                 if (status == "UNLOCKED")
                     hub.Clients.Group(boxCode).boxUnlocked(boxCode);
 
@@ -313,8 +315,10 @@ namespace SurpriseBox.Controllers
                 var resultCode = (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["result_code"].ToString() : "ERROR";
                 if (resultCode == "OK")
                 {
+                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");
                     var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                     hub.Clients.Group(boxCode).boxClaimed(boxCode);
+                    hub.Clients.Group(boxCode).notificationReceived(boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");
                 }
                 return Json(new { success = resultCode == "OK", resultCode = resultCode });
             }
