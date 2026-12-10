@@ -96,3 +96,25 @@ flowchart LR
 2. **Encrypt:** `crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, data)` se text/media lock hota hai.
 3. **Upload:** Encrypted `.enc` blob **Google Drive** (`SurpriseBox-Media/`) me aur `iv` **SQL Server** (`tbl_media_blobs`) me save hota hai. `aesKey` sirf URL fragment (`#key=...`) me rehta hai (server par kabhi nahi jata).
 4. **Decrypt (12/12 Unlock):** Receiver ka browser Drive se `.enc` file fetch karke `#key=` aur `iv` ke saath `crypto.subtle.decrypt(...)` chalata hai aur original media/text render karta hai.
+
+---
+
+## 7. Completed Updates & Architecture Q&A (Dec 10, 2026)
+
+### ✅ Completed Improvements
+- **"Claim this box" (1-User-Per-Link):** Renamed `"Add My Secret & Claim Box"` → `"Claim this box"` (`proc_box_manager @flag = 8`, `HomeController.ClaimBox`); blocks a 2nd user with `"Already Claimed"`.
+- **Optional Reply + Skip:** After claiming, Receiver gets `"Add My Secret"` (updates `'claimed'` row in `@flag = 2`) and `"Skip & Go to Dashboard"`.
+- **Image/Video Caption + Validation:** Added resizable `<textarea>` (`resize-y`) for captions (`200` chars) and secret messages (`280` chars) with client + server (`encryptedRef.Length <= 2048`) validation.
+- **P2P UI & Live SignalR:** Updated `Userdashboards` (`Inbox Boxes` / `Outbox Boxes`) and `IncomingSurprisesBox` copy; added `boxClaimed` SignalR broadcast and live `renderActiveTab()` on `boxProgressUpdated`.
+
+### 💡 Key Architecture Q&A
+- **Q: Link ke saath kya-kya info jati hai? Kya message/media URL me travel karta hai?**  
+  **A:** Nahi, message/media kabhi URL me travel nahi karta. Link me sirf `?box=SB-XXXXXX` (server lookup) aur `#key=...` (256-bit AES key, jo server par kabhi nahi jati) hota hai.
+- **Q: Agar kisi ko `#key=` mil jaye to kya wo `LOCKED` box decrypt kar sakta hai?**  
+  **A:** Nahi. Jab tak `status = 'UNLOCKED'` nahi hota, server (`@flag = 3`) `encrypted_ref` aur `iv` return hi nahi karta.
+- **Q: Kisi box ko decrypt karne ke liye kya-kya chahiye?**  
+  **A:** 3 cheezein: `aesKey` (`#key=`), `encrypted_ref` (ciphertext), aur `iv` (12-byte IV). `boxCode` server se `encrypted_ref` aur `iv` lane ke liye zaroori hai.
+- **Q: `participant_count` aur 12-Box Inbox count kaise kaam karte hain?**  
+  **A:** `participant_count` box create par `1` hota hai, Claim (`@flag = 8`) par `1` hi rehta hai, aur `"Add My Secret"` (`@flag = 2`) par `2` + `has_replied = 1` hota hai. Inbox count (`X / 12`) user ke claimed boxes + replied outbox boxes se calculate hota hai.
+- **Q: Kya Receiver ke IndexedDB me bhi box save hota hai?**  
+  **A:** Haan, link open karte hi `boxCode` aur `aesKey` Receiver ke local `SurpriseBoxDB` me save ho jate hain, aur 1-time view ke baad purge ho jate hain.
