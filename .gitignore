@@ -30,3 +30,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Build & NuGet artifacts
+packages/
+**/bin/
+**/obj/
+GoogleDriveTokens/
+**/App_Data/*.json
