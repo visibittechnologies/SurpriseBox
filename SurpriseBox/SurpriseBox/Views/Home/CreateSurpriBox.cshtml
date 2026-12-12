@@ -42,6 +42,12 @@
                 </div>
 
 
+                <!-- Recipient Name (To:) -->
+                <div class="rounded-lg bg-surface-card p-md border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex items-center gap-sm">
+                    <span class="font-label text-label-md text-on-surface shrink-0">To:</span>
+                    <input id="txtRecipientName" type="text" maxlength="50" placeholder="Friend's name (optional)..." class="w-full rounded-md bg-surface border border-outline px-md py-sm font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" />
+                </div>
+
                 <!-- Clean Input Card + Preview Area -->
                 <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" tabindex="0" class="rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex flex-col gap-lg">
                     <label class="flex flex-col gap-sm">
@@ -252,7 +258,8 @@
                 if (typeof BroadcastChannel !== 'undefined') {
                     new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
                 }
-                currentShareUrl = box.shareUrl;
+                const senderName = '@(Session["UserName"] ?? "")';
+                currentShareUrl = senderName ? box.shareUrl.replace('#', '&from=' + encodeURIComponent(senderName) + '#') : box.shareUrl;
                 $('#lblShareLink').text(currentShareUrl);
                 // Prevent duplicate box creation on repeated clicks
                 $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed ✓');

@@ -2,7 +2,7 @@
     ViewBag.Title = "Claim Your Mystery Box";
 }
 
-    <div class="relative min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between px-xl py-3xl overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="relative w-full max-w-[390px] mx-auto bg-surface flex flex-col gap-md px-md py-md overflow-hidden">
 
         <!-- Soft Ambient Color Halos -->
         <div class="pointer-events-none absolute top-16 -right-14 w-48 h-48 rounded-full bg-coral-soft opacity-70 blur-2xl" aria-hidden="true"></div>
@@ -16,13 +16,13 @@
             </div>
             <span data-component-id="badge-added" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-amber-soft text-on-amber-soft shadow-sm">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock_open</span>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm">1 Box Waiting</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Received</span>
             </span>
         </header>
 
         <!-- Center Welcoming Card -->
-        <main class="relative z-10 my-auto py-xl anim-pop" style="animation-delay: 80ms;">
-            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card p-2xl border border-outline-subtle shadow-[0_10px_32px_rgba(79,70,229,0.08)] flex flex-col items-center text-center gap-xl">
+        <main class="relative z-10 py-xs anim-pop" style="animation-delay: 80ms;">
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card p-lg border border-outline-subtle shadow-[0_10px_32px_rgba(79,70,229,0.08)] flex flex-col items-center text-center gap-md">
                 <!-- Floating Mystery Box Icon with Multi-Color Sparkles -->
                 <div class="relative flex items-center justify-center w-24 h-24 rounded-2xl bg-gradient-to-br from-coral-soft via-amber-soft to-orchid-soft text-warm-coral anim-float">
                     <span class="material-symbols-outlined text-[44px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">redeem</span>
@@ -35,15 +35,15 @@
                 </div>
 
                 <!-- Headline & Claim Instruction -->
-                <div class="flex flex-col items-center gap-md">
-                    <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+                <div class="flex flex-col items-center gap-sm">
+                    <h1 id="lblIncomingHeadline" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
                         Someone sent you a Surprise Box!
                     </h1>
                     <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-lg py-xs rounded-full bg-orchid-soft text-on-orchid-soft">
-                        <span id="lblIncomingBadge" data-design-text-token="label-md" class="font-label text-label-md">Drop your secret to join this vault</span>
+                        <span id="lblIncomingBadge" data-design-text-token="label-md" class="font-label text-label-md">Claim this box before it expires.</span>
                     </span>
                     <p id="lblIncomingDesc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
-                        Claim your slot in this 12-Box Vault. Collect 12 secrets to shuffle and unlock them all together.
+                        You will need total 12 boxes to unbox this surprise. Create and send new boxes to collect 12
                     </p>
                 </div>
 
@@ -69,7 +69,7 @@
                                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path>
                             </svg>
                         </span>
-                        <span id="lblClaimBtnText" data-design-text-token="label-lg" class="font-label text-label-lg">Claim this box</span>
+                        <span id="lblClaimBtnText" data-design-text-token="label-lg" class="font-label text-label-lg">Claim This Box</span>
                     </a>
                     <a id="btnSkipToDashboard" href="@Url.Action("Userdashboards", "Home")" class="hidden w-full inline-flex items-center justify-center rounded-lg border border-outline bg-surface-card text-on-surface-muted px-md py-sm font-label text-label-md hover:border-primary transition-colors">
                         Skip &amp; Go to Dashboard
@@ -92,11 +92,14 @@
     </div>
 
 @section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         // Load live X/12 box status and preserve ?box=...#key=... for AddContribution
         $(document).ready(async function () {
             const params = new URLSearchParams(window.location.search);
             let boxCode = params.get('box');
+            const fromName = params.get('from');
+            if (fromName) $('#lblIncomingHeadline').text(fromName + " has sent you a Surprise Box!");
             let hash = window.location.hash || '';
 
             // Fallback when opened directly via bottom nav "Sent" tab without ?box=
@@ -153,7 +156,18 @@
                     const pct = Math.min(100, Math.round((data.count / 12) * 100));
                     $('[role="progressbar"]').attr('aria-valuenow', data.count);
                     $('[role="progressbar"] > div').css('width', pct + '%');
-                    $('[data-component-id="badge-added"] span:last').text(data.count + ' / 12 Filled');
+                    // Show user's personal Inbox count (X / 12) on badge & progress bar
+                    let inboxCount = data.count;
+                    try {
+                        const myRes = await fetch('/Home/GetMyBoxes');
+                        const myData = await myRes.json();
+                        if (myData && myData.success && Array.isArray(myData.boxes)) {
+                            inboxCount = Math.min(12, myData.boxes.filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied))).length);
+                        }
+                    } catch (e) { }
+                    $('[data-component-id="badge-added"] span:last').text(inboxCount + ' / 12 Received');
+                    $('#lblIncomingSlot').text('Surprise Box (' + inboxCount + '/12)');
+                    $('.bg-gradient-to-r.from-primary').first().css('width', Math.min(100, Math.round((inboxCount / 12) * 100)) + '%');
                     $('#lblIncomingSlot').text('Surprise Box');
 
                     if (data.hasContributed) {
@@ -193,9 +207,15 @@
                 }
                 if (data && data.success) {
                     isClaimed = true;
-                    $('#lblClaimBtnText').text('Add My Secret');
-                    $('#btnSkipToDashboard').removeClass('hidden');
-                    $('#lblIncomingFooterNote').text('Box Claimed! ✓ You can now optionally add your secret.');
+                    const targetUrl = '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + (fromName ? '&from=' + encodeURIComponent(fromName) : '') + hash;
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Claimed!',
+                        text: 'You have successfully claimed this box',
+                        confirmButtonText: 'OK'
+                    }).then(() => {
+                        window.location.href = targetUrl;
+                    });
                 }
             });
         });

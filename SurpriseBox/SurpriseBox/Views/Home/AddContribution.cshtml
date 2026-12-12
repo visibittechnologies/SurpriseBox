@@ -8,11 +8,9 @@
         <a href="@Url.Action("Userdashboards", "Home")" aria-label="Back" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline shadow-sm hover:bg-surface-subtle transition-colors">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
         </a>
-        <div class="text-center">
-            <p class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider">Anonymous Vault</p>
-            <h1 class="font-headline text-headline-md text-on-surface">Drop Your Secret</h1>
+        <div class="text-center flex-1">
+            <h1 id="lblContribHeading" class="font-headline text-headline-md text-on-surface">Drop Your Reply</h1>
         </div>
-        <span id="lblContribSlot" class="font-label text-label-sm px-md py-xs rounded-full bg-primary-soft text-on-primary-soft border border-primary/20 tabular-nums">Slot #02</span>
     </header>
 
     <!-- 5 Format Tabs (matching CreateSurpriBox) -->
@@ -81,9 +79,12 @@
 
     <!-- Submit Button -->
     <button id="btnAddSecret" type="button" class="w-full inline-flex items-center justify-center gap-sm px-xl py-lg rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_8px_22px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform font-label text-label-lg">
-        <span>ADD MY SECRET</span>
+        <span>Send My Reply</span>
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
     </button>
+    <a href="@Url.Action("Userdashboards", "Home")" class="w-full inline-flex items-center justify-center rounded-lg border border-outline bg-surface-card text-on-surface-muted px-md py-sm font-label text-label-md hover:border-primary transition-colors">
+        Skip &amp; Go to Dashboard
+    </a>
 </main>
 
 @section scripts {
@@ -118,6 +119,11 @@
 
         $(document).ready(async function () {
             const params = new URLSearchParams(window.location.search);
+            const fromName = params.get('from');
+            if (fromName) {
+                const firstName = fromName.trim().split(/\s+/)[0];
+                $('#lblContribHeading').text('Drop Your Reply To ' + firstName);
+            }
             const boxCode = params.get('box');
             const aesKey = (window.location.hash || '').replace('#key=', '');
 
@@ -188,7 +194,7 @@
                     const result = await SurpriseBoxClient.addContribution(boxCode, aesKey, anonSeed, currentContributionType, content, null);
                     if (result.duplicate) {
                         $err.text('You have already contributed to this box.').removeClass('hidden');
-                        $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('ADD MY SECRET');
+                        $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('Send My Reply');
                         return;
                     }
                     if (result.status === 'UNLOCKED' || result.count >= 12) {
@@ -198,7 +204,7 @@
                     }
                 } catch (ex) {
                     $err.text('Could not seal secret. Please try again.').removeClass('hidden');
-                    $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('ADD MY SECRET');
+                    $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('Send My Reply');
                 }
             });
         });
