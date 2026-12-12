@@ -21,15 +21,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- 1 = Create a new 12-slot SurpriseBox with Slot 1 (max 2 active LOCKED boxes per user)
+    -- 1 = Create a new 12-slot SurpriseBox with Slot 1 (unlimited boxes)
     IF (@flag = 1)
     BEGIN
-        IF (SELECT COUNT(1) FROM [dbo].[tbl_boxes] WHERE creator_anon_hash = @anon_hash AND status = 'LOCKED') >= 2
-        BEGIN
-            SELECT 0 AS box_id, @box_code AS box_code, 0 AS participant_count, 'LIMIT_REACHED' AS status;
-            RETURN;
-        END
-
         BEGIN TRANSACTION;
         INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
         VALUES (@box_code, @anon_hash, 1, 'LOCKED');
@@ -97,6 +91,17 @@ BEGIN
             unlocked_at = CASE WHEN @status = 'UNLOCKED' THEN GETDATE() ELSE NULL END
         WHERE box_id = @box_id;
 
+        -- Put Sender's reply in QUEUED if Sender already has an ACTIVE unviewed reply from this Receiver
+        DECLARE @sender_anon NVARCHAR(128) = (SELECT creator_anon_hash FROM [dbo].[tbl_boxes] WHERE box_id = @box_id);
+        IF EXISTS (
+            SELECT 1 FROM [dbo].[tbl_boxes] b2
+            INNER JOIN [dbo].[tbl_box_participants] p2 ON p2.box_id = b2.box_id AND p2.anon_hash = @sender_anon
+            WHERE b2.creator_anon_hash = @sender_anon AND b2.claimed_by_anon_hash = @anon_hash
+              AND b2.box_id <> @box_id AND b2.has_replied = 1 AND ISNULL(p2.has_viewed, 0) = 0
+              AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
+        )
+            UPDATE [dbo].[tbl_box_participants] SET inbox_state = 'QUEUED' WHERE box_id = @box_id AND anon_hash = @sender_anon;
+
         COMMIT TRANSACTION;
         SELECT 'OK' AS result_code, @count AS participant_count, @status AS status;
         RETURN;
@@ -144,6 +149,7 @@ BEGIN
 
         SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed,
                ISNULL(b.has_replied, 0) AS has_replied,
+               ISNULL(p.inbox_state, 'ACTIVE') AS inbox_state,
                CASE WHEN b.creator_anon_hash = @anon_hash THEN 'OUTBOX' ELSE 'INBOX' END AS box_role
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
@@ -168,6 +174,18 @@ BEGIN
         SET has_viewed = 1,
             viewed_at = ISNULL(viewed_at, GETDATE())
         WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
+
+        -- Promote only 1 (oldest) QUEUED box per sender to ACTIVE for the next 12-box cycle
+        ;WITH NextPerSender AS (
+            SELECT p.box_id, ROW_NUMBER() OVER (PARTITION BY b.creator_anon_hash ORDER BY p.joined_at ASC) AS rn
+            FROM [dbo].[tbl_box_participants] p
+            INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+            WHERE p.anon_hash = @anon_hash AND p.inbox_state = 'QUEUED'
+        )
+        UPDATE p SET p.inbox_state = 'ACTIVE'
+        FROM [dbo].[tbl_box_participants] p
+        INNER JOIN NextPerSender n ON p.box_id = n.box_id
+        WHERE p.anon_hash = @anon_hash AND n.rn = 1;
 
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants]
@@ -233,8 +251,29 @@ BEGIN
 
         IF NOT EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @c_box_id AND anon_hash = @anon_hash)
         BEGIN
-            INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv)
-            VALUES (@c_box_id, @anon_hash, 0, 'claimed', '', '');
+            DECLARE @next_state VARCHAR(20) = 'ACTIVE';
+            IF EXISTS (
+                SELECT 1 FROM [dbo].[tbl_box_participants] p2
+                INNER JOIN [dbo].[tbl_boxes] b2 ON p2.box_id = b2.box_id
+                WHERE p2.anon_hash = @anon_hash AND b2.creator_anon_hash = @c_creator
+                  AND b2.status = 'LOCKED' AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
+            )
+                SET @next_state = 'QUEUED';
+
+            IF (@next_state = 'QUEUED' AND (
+                SELECT COUNT(1) FROM [dbo].[tbl_box_participants] p3
+                INNER JOIN [dbo].[tbl_boxes] b3 ON p3.box_id = b3.box_id
+                WHERE p3.anon_hash = @anon_hash AND b3.creator_anon_hash = @c_creator
+                  AND p3.inbox_state = 'QUEUED'
+            ) >= 2)
+            BEGIN
+                ROLLBACK TRANSACTION;
+                SELECT 'QUEUE_FULL' AS result_code;
+                RETURN;
+            END
+
+            INSERT INTO [dbo].[tbl_box_participants] (box_id, anon_hash, slot_order, item_type, encrypted_ref, iv, inbox_state)
+            VALUES (@c_box_id, @anon_hash, 0, 'claimed', '', '', @next_state);
         END
 
         COMMIT TRANSACTION;

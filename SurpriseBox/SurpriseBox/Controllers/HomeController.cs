@@ -208,6 +208,7 @@ namespace SurpriseBox.Controllers
                             status = r["status"].ToString(),
                             hasViewed = r.Table.Columns.Contains("has_viewed") && Convert.ToBoolean(r["has_viewed"]),
                             hasReplied = r.Table.Columns.Contains("has_replied") && Convert.ToBoolean(r["has_replied"]),
+                            inboxState = r.Table.Columns.Contains("inbox_state") ? r["inbox_state"].ToString() : "ACTIVE",
                             boxRole = r.Table.Columns.Contains("box_role") ? r["box_role"].ToString() : "INBOX"
                         });
                     }

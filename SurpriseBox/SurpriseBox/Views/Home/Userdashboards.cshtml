@@ -77,6 +77,7 @@
 
             <!-- Active Box Switcher (shown when user has 1+ boxes) -->
             <div id="boxSelectorRow" class="hidden flex items-center gap-xs overflow-x-auto pb-xs"></div>
+            <div id="nextQueueBadge" class="hidden text-center text-body-sm text-on-surface-muted py-xs px-md rounded-lg bg-surface-card border border-outline"></div>
 
             <!-- 3x4 Vault Grid (4 Colorful Locked Mystery Boxes + 8 Empty Invite Slots) -->
             <section aria-label="12-Box Vault Grid" class="flex flex-col gap-md">
@@ -177,6 +178,7 @@
                         status: sb.status,
                         hasViewed: !!sb.hasViewed,
                         hasReplied: !!sb.hasReplied,
+                        inboxState: sb.inboxState || 'ACTIVE',
                         boxRole: sb.boxRole || 'INBOX',
                         aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
                     }));
@@ -219,7 +221,7 @@
             // Compute per-user Inbox (received/replied) and Outbox (created) lists
             function getTabBoxes(role) {
                 if (role === 'OUTBOX') return mergedBoxes.filter(b => b.boxRole === 'OUTBOX');
-                return mergedBoxes.filter(b => b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied));
+                return mergedBoxes.filter(b => b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied)));
             }
 
             // Render Vault Dashboard for the active tab (Inbox or Outbox)
@@ -227,9 +229,15 @@
                 const list = getTabBoxes(activeRole);
                 const count = Math.min(list.length, 12);
                 const status = (activeRole === 'INBOX' && count >= 12) ? 'UNLOCKED' : 'LOCKED';
-                activeBox = list[0] || null;
+                activeBox = list.find(b => b.aesKey) || list[0] || null;
                 $('#lblTabGridTitle').text(activeRole === 'OUTBOX' ? 'Outbox Boxes' : 'Inbox Boxes');
                 renderVaultDashboard(count, status, activeBox);
+                const queuedCount = mergedBoxes.filter(b => b.inboxState === 'QUEUED').length;
+                if (activeRole === 'INBOX' && queuedCount > 0) {
+                    $('#nextQueueBadge').text('Next Queue: ' + queuedCount + (queuedCount === 1 ? ' box waiting' : ' boxes waiting')).removeClass('hidden');
+                } else {
+                    $('#nextQueueBadge').addClass('hidden');
+                }
                 $('#boxSelectorRow').addClass('hidden').empty();
             }
 

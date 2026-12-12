@@ -9,3 +9,7 @@ IF COL_LENGTH('dbo.tbl_boxes', 'has_replied') IS NULL
 IF COL_LENGTH('dbo.tbl_user', 'fcm_token') IS NULL
     ALTER TABLE dbo.tbl_user ADD fcm_token NVARCHAR(512) NULL;
 GO
+
+IF COL_LENGTH('dbo.tbl_box_participants', 'inbox_state') IS NULL
+    ALTER TABLE dbo.tbl_box_participants ADD inbox_state VARCHAR(20) NOT NULL DEFAULT('ACTIVE');
+GO

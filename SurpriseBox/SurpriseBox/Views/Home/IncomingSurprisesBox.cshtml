@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Claim Your Mystery Box";
 }
 
@@ -182,7 +182,13 @@
                 if (data && data.resultCode === 'ALREADY_CLAIMED') {
                     $('#lblClaimBtnText').text('Already Claimed');
                     $(this).addClass('opacity-50 pointer-events-none');
-                    $('#lblIncomingFooterNote').text('This box has already been claimed by another user.');
+                    $('#lblIncomingFooterNote').removeClass('text-on-surface-muted').addClass('text-red-600 font-semibold').text('This box has already been claimed by another user.');
+                    return;
+                }
+                if (data && data.resultCode === 'QUEUE_FULL') {
+                    $('#lblClaimBtnText').text('Queue Full');
+                    $(this).addClass('opacity-50 pointer-events-none');
+                    $('#lblIncomingFooterNote').removeClass('text-on-surface-muted').addClass('text-red-600 font-semibold').text('Next Queue is full (max 2 waiting boxes from this sender).');
                     return;
                 }
                 if (data && data.success) {
