@@ -148,7 +148,7 @@
                     .addClass('bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary cursor-pointer')
                     .off('click')
                     .on('click', function () {
-                        window.location.href = '@Url.Action("UnlockAnimation", "Home")?box=' + encodeURIComponent(latest.boxCode) + '#key=' + encodeURIComponent(latest.aesKey);
+                        window.location.href = '@Url.Action("UnlockAnimation", "Home")?mode=inbox';
                     })
                     .find('span:last').text('Shuffle & Open All');
             } else {

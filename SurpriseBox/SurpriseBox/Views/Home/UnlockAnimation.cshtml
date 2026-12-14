@@ -158,6 +158,92 @@
         // Fetch shuffled encrypted items from server (or IndexedDB) and decrypt in-browser with #key=
         $(document).ready(async function () {
             const params = new URLSearchParams(window.location.search);
+            const mode = params.get('mode');
+            if (mode === 'inbox' && window.SurpriseBoxClient) {
+                try {
+                    const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes'), SurpriseBoxClient.getAllBoxes()]);
+                    const srv = await srvRes.json();
+                    const keyMap = {};
+                    (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
+                    const inboxBoxes = (srv && srv.boxes ? srv.boxes : []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied))).slice(0, 12);
+
+                    let allItems = [];
+                    for (const bx of inboxBoxes) {
+                        const k = keyMap[bx.boxCode];
+                        if (!k) continue;
+                        const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
+                        const st = await stRes.json();
+                        if (st && st.success && Array.isArray(st.items)) {
+                            for (const it of st.items) {
+                                try {
+                                    const obj = JSON.parse(await SurpriseBoxClient.decryptPayload(k, it.encryptedRef, it.iv));
+                                    obj._boxCode = bx.boxCode;
+                                    obj._aesKey = k;
+                                    allItems.push(obj);
+                                } catch (e) { }
+                            }
+                        }
+                    }
+                    // Fisher-Yates shuffle across all 12 Inbox boxes
+                    for (let i = allItems.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [allItems[i], allItems[j]] = [allItems[j], allItems[i]];
+                    }
+                    if (allItems.length > 0) {
+                        cards = allItems.map((item, i) => ({
+                            title: (item.itemType || 'text').toUpperCase() + ' Surprise #' + (i + 1),
+                            note: item.content || '',
+                            duration: '0:18',
+                            showPhoto: item.itemType === 'image',
+                            showAudio: item.itemType === 'audio',
+                            _boxCode: item._boxCode,
+                            _aesKey: item._aesKey
+                        }));
+                        renderCard(0);
+                        // Decrypt Google Drive images for Inbox cards
+                        for (const bx of inboxBoxes) {
+                            const k = keyMap[bx.boxCode];
+                            if (!k) continue;
+                            try {
+                                const bRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(bx.boxCode));
+                                const bData = await bRes.json();
+                                if (bData.success && bData.blobs) {
+                                    for (const b of bData.blobs) {
+                                        const card = cards.find(x => x.showPhoto && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
+                                        if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
+                                    }
+                                    renderCard(idx);
+                                }
+                            } catch (e) { }
+                        }
+                        for (const bx of inboxBoxes) {
+                            fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: bx.boxCode }) }).catch(() => { });
+                            if (SurpriseBoxClient.purgeBoxData) SurpriseBoxClient.purgeBoxData(bx.boxCode).catch(() => { });
+                        }
+                    } else {
+                        cards = [{ title: 'No Decryptable Surprises', note: 'Local #keys were cleared or boxes are still locked.', duration: '0:00', showPhoto: false, showAudio: false }];
+                        renderCard(0);
+                        // Decrypt Google Drive images for Inbox cards
+                        for (const bx of inboxBoxes) {
+                            const k = keyMap[bx.boxCode];
+                            if (!k) continue;
+                            try {
+                                const bRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(bx.boxCode));
+                                const bData = await bRes.json();
+                                if (bData.success && bData.blobs) {
+                                    for (const b of bData.blobs) {
+                                        const card = cards.find(x => x.showPhoto && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
+                                        if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
+                                    }
+                                    renderCard(idx);
+                                }
+                            } catch (e) { }
+                        }
+                    }
+                } catch (e) { }
+                return;
+            }
+
             const boxCode = params.get('box');
             const aesKey = (window.location.hash || '').replace('#key=', '');
             if (!boxCode || !aesKey || !window.SurpriseBoxClient) {

@@ -133,7 +133,7 @@ BEGIN
         SELECT p.item_type, p.encrypted_ref, p.iv
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-        WHERE b.box_code = @box_code AND b.status = 'UNLOCKED' AND @has_viewed = 0 AND p.anon_hash <> @anon_hash
+        WHERE b.box_code = @box_code AND (b.status = 'UNLOCKED' OR @has_contributed = 1) AND @has_viewed = 0 AND p.anon_hash <> @anon_hash AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE'
         ORDER BY NEWID();
         RETURN;
     END
