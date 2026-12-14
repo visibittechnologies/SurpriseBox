@@ -67,14 +67,17 @@ namespace SurpriseBox.Controllers
         }
 
         #region SurpriseBox API Endpoints (BAL -> proc_box_manager + SignalR)
+        // Create a new 12-slot SurpriseBox with Slot 1
         [HttpPost]
         public ActionResult CreateBox(string boxCode, string itemType, string encryptedRef, string iv)
         {
             try
             {
+                // Enforce max encrypted payload length
                 if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
                     return Json(new { success = false, message = "Message exceeds maximum allowed length." });
 
+                // Read anonymous user hash from Session
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.CreateBox(boxCode, anonHash, itemType, encryptedRef, iv);
                 if (dt != null && dt.Rows.Count > 0 && dt.Rows[0]["status"].ToString() == "LIMIT_REACHED")
@@ -89,14 +92,17 @@ namespace SurpriseBox.Controllers
             }
         }
 
+        // Join a box, add encrypted reply, and broadcast live SignalR progress
         [HttpPost]
         public ActionResult JoinBox(string boxCode, string itemType, string encryptedRef, string iv)
         {
             try
             {
+                // Enforce max encrypted payload length
                 if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
                     return Json(new { success = false, message = "Message exceeds maximum allowed length." });
 
+                // Read anonymous user hash from Session
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.JoinBox(boxCode, anonHash, itemType, encryptedRef, iv);
                 if (dt == null || dt.Rows.Count == 0)
@@ -123,6 +129,7 @@ namespace SurpriseBox.Controllers
             }
         }
 
+        // Get box status and shuffled friend items when unlocked
         [HttpGet]
         public ActionResult GetBoxStatus(string boxCode)
         {
@@ -167,6 +174,7 @@ namespace SurpriseBox.Controllers
             }
         }
 
+        // Mark box as viewed once by current user and promote Next Queue
         [HttpPost]
         public ActionResult MarkBoxViewed(string boxCode)
         {
@@ -186,6 +194,7 @@ namespace SurpriseBox.Controllers
             }
         }
 
+        // Get all active and queued boxes for current user's Inbox & Outbox
         [HttpGet]
         public ActionResult GetMyBoxes()
         {
@@ -228,11 +237,13 @@ namespace SurpriseBox.Controllers
         {
             try
             {
+                // Validate file presence and 25 MB size limit
                 if (Request.Files.Count == 0) return Json(new { success = false, message = "No file uploaded." });
                 var file = Request.Files[0];
                 long maxBytes = Convert.ToInt64(System.Configuration.ConfigurationManager.AppSettings["MaxMediaSizeBytes"] ?? "26214400");
                 if (file.ContentLength > maxBytes) return Json(new { success = false, message = "File exceeds 25 MB limit." });
 
+                // Upload encrypted blob to Google Drive folder
                 var folderName = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveFolderName"] ?? "SurpriseBox-Media";
                 var userId = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveUserId"] ?? "surprisebox";
                 var driveService = new SurpriseBox.Services.GoogleDriveService();

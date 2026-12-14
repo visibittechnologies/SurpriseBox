@@ -9,14 +9,15 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 CREATE PROCEDURE [dbo].[proc_saveErrorLog]
-    @flag INT ,
+    @flag VARCHAR(30) ,
     @ExceptionMessage NVARCHAR(MAX) ,
     @ControllerName NVARCHAR(MAX) ,
     @ExceptionStackTrace NVARCHAR(MAX),
 	@modelJson NVARCHAR(MAX)
 AS
     BEGIN
-        IF ( @flag = 1 )
+        -- Insert application error log
+        IF ( @flag = 'SAVE_ERROR_LOG' )
             BEGIN
                 INSERT  INTO dbo.ExceptionLogger
                         ( ExceptionMessage ,
@@ -34,7 +35,8 @@ AS
             END;
 
         ELSE
-            IF ( @flag = 2 )
+            -- Fetch recent error logs
+            IF ( @flag = 'GET_ERROR_LOGS' )
                 BEGIN
                     SELECT  E.Id ,
                             E.ExceptionMessage ,

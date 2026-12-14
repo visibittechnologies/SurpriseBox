@@ -25,6 +25,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Update last_active_at if anonymous user already exists
     IF EXISTS (SELECT 1 FROM [dbo].[tbl_user] WHERE anon_hash = @anon_hash)
     BEGIN
         UPDATE [dbo].[tbl_user]
@@ -37,6 +38,7 @@ BEGIN
     END
     ELSE
     BEGIN
+        -- Insert new anonymous user record
         INSERT INTO [dbo].[tbl_user] (anon_hash, last_active_at, is_deleted, created_date)
         VALUES (@anon_hash, GETDATE(), 0, GETDATE());
 

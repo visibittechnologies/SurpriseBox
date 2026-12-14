@@ -107,6 +107,7 @@
             document.getElementById('card-title').textContent = c.title;
             document.getElementById('card-note').textContent = c.note;
             document.getElementById('card-duration').textContent = c.duration || '0:00';
+            // Toggle media/link players and bind decrypted Blob URLs
             document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
             document.getElementById('card-video-player').classList.toggle('hidden', !c.showVideo);

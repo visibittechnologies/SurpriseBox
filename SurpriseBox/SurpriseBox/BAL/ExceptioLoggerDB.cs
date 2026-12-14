@@ -56,7 +56,7 @@ namespace SurpriseBox.BAL
             {
                 SqlParameter[] parameters =
                 {
-                  new SqlParameter("@flag",flag),
+                  new SqlParameter("@flag","SAVE_ERROR_LOG"),
                   new SqlParameter("@ExceptionMessage",objModel.ExceptionMessage != null ? objModel.ExceptionMessage : ""),
                   new SqlParameter("@ControllerName",objModel.ControllerName != null ? objModel.ControllerName : ""),
                   new SqlParameter("@ExceptionStackTrace",objModel.ExceptionStackTrace != null ? objModel.ExceptionStackTrace : ""),

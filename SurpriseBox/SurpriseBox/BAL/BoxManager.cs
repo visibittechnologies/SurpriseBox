@@ -14,7 +14,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 1),
+                new SqlParameter("@flag", "CREATE_BOX"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? ""),
                 new SqlParameter("@item_type", itemType ?? "text"),
@@ -29,7 +29,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 2),
+                new SqlParameter("@flag", "JOIN_AND_ADD_SECRET"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? ""),
                 new SqlParameter("@item_type", itemType ?? "text"),
@@ -44,7 +44,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 3),
+                new SqlParameter("@flag", "GET_BOX_STATUS_AND_ITEMS"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? "")
             };
@@ -56,7 +56,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 4),
+                new SqlParameter("@flag", "GET_MY_BOXES"),
                 new SqlParameter("@anon_hash", anonHash ?? "")
             };
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
@@ -67,7 +67,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 5),
+                new SqlParameter("@flag", "MARK_BOX_VIEWED_AND_PROMOTE"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? "")
             };
@@ -79,7 +79,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 6),
+                new SqlParameter("@flag", "SAVE_MEDIA_BLOB"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? ""),
                 new SqlParameter("@file_name", fileName ?? ""),
@@ -98,7 +98,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 7),
+                new SqlParameter("@flag", "GET_MEDIA_BLOBS_BY_BOX"),
                 new SqlParameter("@box_code", boxCode ?? "")
             };
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
@@ -109,7 +109,7 @@ namespace SurpriseBox.BAL
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
-                new SqlParameter("@flag", 8),
+                new SqlParameter("@flag", "CLAIM_BOX_FOR_USER"),
                 new SqlParameter("@box_code", boxCode ?? ""),
                 new SqlParameter("@anon_hash", anonHash ?? "")
             };

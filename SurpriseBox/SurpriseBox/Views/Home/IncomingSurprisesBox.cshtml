@@ -129,6 +129,7 @@
             try {
                 const res = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode));
                 const data = await res.json();
+                // Show SweetAlert and redirect to AddContribution on OK
                 if (data && data.success) {
                     if (data.expired || data.hasViewed || data.status === 'EXPIRED') {
                         if (window.SurpriseBoxClient && SurpriseBoxClient.purgeBoxData) {
@@ -205,6 +206,7 @@
                     $('#lblIncomingFooterNote').removeClass('text-on-surface-muted').addClass('text-red-600 font-semibold').text('Next Queue is full (max 2 waiting boxes from this sender).');
                     return;
                 }
+                // Show SweetAlert and redirect to AddContribution on OK
                 if (data && data.success) {
                     isClaimed = true;
                     const targetUrl = '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + (fromName ? '&from=' + encodeURIComponent(fromName) : '') + hash;

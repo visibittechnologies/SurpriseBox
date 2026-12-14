@@ -6,7 +6,7 @@ IF OBJECT_ID('dbo.proc_box_manager', 'P') IS NOT NULL
 GO
 
 CREATE PROCEDURE [dbo].[proc_box_manager]
-    @flag INT = 1, -- 1 = Create Box, 2 = Join/Add Contribution, 3 = Get Status & Shuffled Items, 4 = Get User Boxes, 5 = Mark Box Viewed
+    @flag VARCHAR(50) = 'CREATE_BOX',
     @box_code VARCHAR(20) = NULL,
     @anon_hash NVARCHAR(128) = NULL,
     @item_type VARCHAR(20) = NULL,
@@ -21,10 +21,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- 1 = Create a new 12-slot SurpriseBox with Slot 1 (unlimited boxes)
-    IF (@flag = 1)
+    -- Create a new SurpriseBox with Slot 1
+    IF (@flag = 'CREATE_BOX')
     BEGIN
         BEGIN TRANSACTION;
+        -- Insert box header with LOCKED status
         INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
         VALUES (@box_code, @anon_hash, 1, 'LOCKED');
 
@@ -38,12 +39,13 @@ BEGIN
         RETURN;
     END
 
-    -- 2 = Join existing box & add encrypted contribution (atomic 12/12 lock)
-    IF (@flag = 2)
+    -- Join/reply to a box, update claimed row, and route duplicate sender replies to QUEUED
+    IF (@flag = 'JOIN_AND_ADD_SECRET')
     BEGIN
         BEGIN TRANSACTION;
         DECLARE @box_id BIGINT, @count INT, @status VARCHAR(20);
 
+        -- Lock box row to prevent race conditions
         SELECT @box_id = box_id, @count = participant_count, @status = status
         FROM [dbo].[tbl_boxes] WITH (UPDLOCK, HOLDLOCK)
         WHERE box_code = @box_code;
@@ -55,6 +57,7 @@ BEGIN
             RETURN;
         END
 
+        -- Block duplicate secret submission from same user
         IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash AND item_type <> 'claimed')
         BEGIN
             ROLLBACK TRANSACTION;
@@ -72,6 +75,7 @@ BEGIN
         SET @count = @count + 1;
         IF (@count >= 12) SET @status = 'UNLOCKED';
 
+        -- Update existing claimed row or insert new participant secret
         IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash AND item_type = 'claimed')
         BEGIN
             UPDATE [dbo].[tbl_box_participants]
@@ -107,14 +111,15 @@ BEGIN
         RETURN;
     END
 
-    -- 3 = Get box status and randomly shuffled items (zero anon_hash returned, enforces 14-day TTL & per-user 1-time view)
-    IF (@flag = 3)
+    -- Get box status and shuffled friend items (excluding own & QUEUED)
+    IF (@flag = 'GET_BOX_STATUS_AND_ITEMS')
     BEGIN
         -- Enforce 14-day TTL expiry
         UPDATE [dbo].[tbl_boxes]
         SET status = 'EXPIRED'
         WHERE box_code = @box_code AND status <> 'EXPIRED' AND expires_at < GETDATE();
 
+        -- Check if current user contributed or already viewed this box
         DECLARE @has_contributed BIT = 0, @has_viewed BIT = 0;
         IF (@anon_hash IS NOT NULL AND LEN(@anon_hash) > 0)
         BEGIN
@@ -130,6 +135,7 @@ BEGIN
         FROM [dbo].[tbl_boxes]
         WHERE box_code = @box_code;
 
+        -- Return shuffled friend items only (excludes own item and QUEUED boxes)
         SELECT p.item_type, p.encrypted_ref, p.iv
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
@@ -138,9 +144,10 @@ BEGIN
         RETURN;
     END
 
-    -- 4 = Get all boxes created or joined by anon_hash (zero PII)
-    IF (@flag = 4)
+    -- Get all boxes for user with box_role, has_replied, and inbox_state
+    IF (@flag = 'GET_MY_BOXES')
     BEGIN
+        -- Mark expired boxes before listing user boxes
         UPDATE b
         SET b.status = 'EXPIRED'
         FROM [dbo].[tbl_boxes] b
@@ -158,8 +165,8 @@ BEGIN
         RETURN;
     END
 
-    -- 5 = Mark box as viewed once by anon_hash; expire & purge box when all participants have viewed
-    IF (@flag = 5)
+    -- Mark box viewed, expire if all viewed, and promote 1 oldest QUEUED box per sender
+    IF (@flag = 'MARK_BOX_VIEWED_AND_PROMOTE')
     BEGIN
         DECLARE @target_box_id BIGINT;
         SELECT @target_box_id = box_id FROM [dbo].[tbl_boxes] WHERE box_code = @box_code;
@@ -187,6 +194,7 @@ BEGIN
         INNER JOIN NextPerSender n ON p.box_id = n.box_id
         WHERE p.anon_hash = @anon_hash AND n.rn = 1;
 
+        -- Expire & wipe box ciphertext once all participants have viewed
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants]
             WHERE box_id = @target_box_id AND ISNULL(has_viewed, 0) = 0
@@ -204,8 +212,8 @@ BEGIN
         RETURN;
     END
 
-    -- 6 = Save encrypted media blob metadata for Google Drive
-    IF (@flag = 6)
+    -- Save Google Drive encrypted media blob metadata
+    IF (@flag = 'SAVE_MEDIA_BLOB')
     BEGIN
         INSERT INTO [dbo].[tbl_media_blobs]
         (box_code, anon_hash, file_name, mime_type, file_size_bytes, drive_file_id, drive_web_view_link, encrypted_ref, iv)
@@ -214,8 +222,8 @@ BEGIN
         RETURN;
     END
 
-    -- 7 = Get encrypted media blobs for a box
-    IF (@flag = 7)
+    -- Get encrypted media blobs for a box
+    IF (@flag = 'GET_MEDIA_BLOBS_BY_BOX')
     BEGIN
         SELECT media_id, box_code, file_name, mime_type, file_size_bytes, drive_file_id, drive_web_view_link, encrypted_ref, iv, created_at
         FROM [dbo].[tbl_media_blobs]
@@ -224,8 +232,8 @@ BEGIN
         RETURN;
     END
 
-    -- 8 = Claim a box link (1-user-per-link; adds to Receiver Inbox without incrementing Sender Inbox)
-    IF (@flag = 8)
+    -- Claim a box link (1-user-per-link, max 2 QUEUED per sender)
+    IF (@flag = 'CLAIM_BOX_FOR_USER')
     BEGIN
         BEGIN TRANSACTION;
         DECLARE @c_box_id BIGINT, @c_claimed NVARCHAR(128), @c_creator NVARCHAR(128);
@@ -240,6 +248,7 @@ BEGIN
             RETURN;
         END
 
+        -- Reject if already claimed by another user
         IF (@c_claimed IS NOT NULL AND @c_claimed <> @anon_hash)
         BEGIN
             ROLLBACK TRANSACTION;
@@ -249,6 +258,7 @@ BEGIN
 
         UPDATE [dbo].[tbl_boxes] SET claimed_by_anon_hash = @anon_hash WHERE box_id = @c_box_id;
 
+        -- Expire & wipe box ciphertext once all participants have viewed
         IF NOT EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @c_box_id AND anon_hash = @anon_hash)
         BEGIN
             DECLARE @next_state VARCHAR(20) = 'ACTIVE';
