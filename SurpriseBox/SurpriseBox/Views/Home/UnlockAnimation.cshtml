@@ -28,8 +28,11 @@
                 <!-- Immersive Photo & Surprise Message -->
                 <div class="flex-1 flex flex-col justify-center gap-xl">
                     <div id="card-photo-wrap" class="overflow-hidden rounded-xl border border-outline-subtle shadow-sm">
-                        <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=Maya" alt="Two iced matcha lattes and a small gift box on a sunlit wooden table" class="w-full h-72 object-cover pointer-events-none">
+                        <img id="card-photo-img" src="" alt="Surprise Media" class="w-full h-72 object-cover">
                     </div>
+                    <video id="card-video-player" controls class="hidden w-full h-72 rounded-xl bg-black"></video>
+                    <audio id="card-audio-player" controls class="hidden w-full"></audio>
+                    <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
 
                     <div class="flex flex-col gap-sm">
                         <h1 id="card-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
@@ -106,10 +109,13 @@
             document.getElementById('card-duration').textContent = c.duration || '0:00';
             document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
-            if (c.showPhoto && c.mediaUrl) {
-                const img = document.querySelector('#card-photo-wrap img');
-                if (img) img.src = c.mediaUrl;
-            }
+            document.getElementById('card-video-player').classList.toggle('hidden', !c.showVideo);
+            document.getElementById('card-audio-player').classList.toggle('hidden', !c.showAudio);
+            document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
+            if (c.showPhoto && c.mediaUrl) document.getElementById('card-photo-img').src = c.mediaUrl;
+            if (c.showVideo && c.mediaUrl) document.getElementById('card-video-player').src = c.mediaUrl;
+            if (c.showAudio && c.mediaUrl) document.getElementById('card-audio-player').src = c.mediaUrl;
+            if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
         }
 
         function swipeCard(dir, step) {
@@ -195,12 +201,14 @@
                             note: item.content || '',
                             duration: '0:18',
                             showPhoto: item.itemType === 'image',
+                            showVideo: item.itemType === 'video',
                             showAudio: item.itemType === 'audio',
+                            showLink: item.itemType === 'link',
                             _boxCode: item._boxCode,
                             _aesKey: item._aesKey
                         }));
                         renderCard(0);
-                        // Decrypt Google Drive images for Inbox cards
+                        // Decrypt Google Drive media (image, video, audio) for Inbox cards
                         for (const bx of inboxBoxes) {
                             const k = keyMap[bx.boxCode];
                             if (!k) continue;
@@ -209,7 +217,7 @@
                                 const bData = await bRes.json();
                                 if (bData.success && bData.blobs) {
                                     for (const b of bData.blobs) {
-                                        const card = cards.find(x => x.showPhoto && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
+                                        const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
                                         if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
                                     }
                                     renderCard(idx);
