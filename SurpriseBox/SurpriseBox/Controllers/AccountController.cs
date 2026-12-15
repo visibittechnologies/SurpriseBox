@@ -38,7 +38,7 @@ namespace SurpriseBox.Controllers
         public ActionResult Logout()
         {
             SurpriseBox.Models.Helpers.ClearUserSession();
-            return RedirectToAction("Index", "Account");
+            return RedirectToAction("Index", "Account", new { loggedOut = 1 });
         }
 
         #region Google Login & Profile Save

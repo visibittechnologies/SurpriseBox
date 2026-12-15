@@ -2,8 +2,11 @@
     var currentAction = (ViewContext.RouteData.Values["action"] ?? "").ToString();
     var currentController = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
 
+    var isOutboxTab = Request.QueryString["tab"] != null && Request.QueryString["tab"].Equals("OUTBOX", StringComparison.OrdinalIgnoreCase);
     bool isHome = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
-                  currentAction.Equals("Userdashboards", StringComparison.OrdinalIgnoreCase);
+                  currentAction.Equals("Userdashboards", StringComparison.OrdinalIgnoreCase) && !isOutboxTab;
+    bool isOutbox = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
+                    currentAction.Equals("Userdashboards", StringComparison.OrdinalIgnoreCase) && isOutboxTab;
     bool isCreate = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
                     currentAction.Equals("CreateSurpriBox", StringComparison.OrdinalIgnoreCase);
     bool isSent = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) &&
@@ -27,6 +30,13 @@
        class="flex flex-col items-center gap-xs @(isCreate ? "text-warm-coral" : "text-on-surface-muted hover:text-warm-coral transition-colors")">
         <span class="material-symbols-outlined text-[22px]" @(isCreate ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">add_box</span>
         <span data-design-text-token="label-sm" class="font-label text-label-sm">Create</span>
+    </a>
+
+    <a href="@Url.Action("Userdashboards", "Home", new { tab = "OUTBOX" })"
+       @(isOutbox ? "aria-current=\"page\"" : "")
+       class="flex flex-col items-center gap-xs @(isOutbox ? "text-primary" : "text-on-surface-muted hover:text-primary transition-colors")">
+        <span class="material-symbols-outlined text-[22px]" @(isOutbox ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">outbox</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Outbox</span>
     </a>
 
     <a href="@Url.Action("IncomingSurprisesBox", "Home")"

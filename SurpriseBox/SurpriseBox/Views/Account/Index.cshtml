@@ -136,14 +136,21 @@
 
         window.onload = function () {
             if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+                var isLoggedOut = window.location.search.indexOf('loggedOut=1') !== -1;
                 google.accounts.id.initialize({
                     client_id: '@System.Configuration.ConfigurationManager.AppSettings["GoogleClientId"]',
                     callback: handleGoogleCredentialResponse,
+                    auto_select: !isLoggedOut,
                     use_fedcm_for_prompt: false
                 });
                 var overlay = document.getElementById('gsiButtonOverlay');
                 if (overlay) {
                     google.accounts.id.renderButton(overlay, { theme: 'outline', size: 'large', width: 350 });
+                }
+                if (isLoggedOut) {
+                    google.accounts.id.disableAutoSelect();
+                } else {
+                    google.accounts.id.prompt();
                 }
             }
         };
