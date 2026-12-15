@@ -112,6 +112,9 @@
     <script src="~/signalr/hubs"></script>
     <script>
         // Render live X/12 vault progress, dynamic 12 slots, and unlock button
+        var urlParams = new URLSearchParams(window.location.search);
+        let activeRole = (urlParams.get('tab') || '').toUpperCase() === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
+
         function renderVaultDashboard(count, status, latest) {
             const pct = Math.min(100, Math.round((count / 12) * 100));
             $('#lblBoxesCollected').text(count + ' / 12 Boxes Collected');
@@ -216,9 +219,6 @@
                 $('#btnClosePendingModal').on('click', function () { $('#pendingBoxesModal').addClass('hidden'); });
                 return;
             }
-
-            var urlParams = new URLSearchParams(window.location.search);
-            let activeRole = (urlParams.get('tab') || '').toUpperCase() === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
 
             if (activeRole === 'OUTBOX') {
                 $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
