@@ -288,6 +288,7 @@
     <Content Include="Views\Account\Index.cshtml" />
     <Content Include="Views\Home\Userdashboards.cshtml" />
     <Content Include="Views\Home\IncomingSurprisesBox.cshtml" />
+    <Content Include="Views\Shared\NotificationDrawer.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

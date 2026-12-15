@@ -1,0 +1,87 @@
+<!-- Notification Drawer: right-side drawer, shared across all Home pages -->
+<div id="notifBackdrop" class="fixed inset-0 z-40 bg-scrim/40 hidden"></div>
+
+<aside id="notifDrawer" aria-hidden="true"
+       class="fixed right-0 top-0 bottom-0 z-50 w-full max-w-sm translate-x-full transition-transform duration-300 ease-out bg-surface-card border-l border-outline-subtle shadow-2xl flex flex-col">
+    <div class="flex items-center justify-between px-lg py-md border-b border-outline-subtle">
+        <h3 class="font-title text-title-md text-on-surface">Notifications</h3>
+        <button type="button" id="btnCloseNotifDrawer" aria-label="Close notifications"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto p-md">
+        <div id="notifDrawerList" class="flex flex-col gap-sm"></div>
+        <div id="notifDrawerEmpty" class="hidden p-xl text-center text-on-surface-muted">
+            <span class="material-symbols-outlined text-[32px]" aria-hidden="true">notifications_off</span>
+            <p class="font-body text-body-sm mt-sm">No notifications yet.</p>
+        </div>
+    </div>
+
+    <div class="p-md border-t border-outline-subtle">
+        <button type="button" id="btnCloseNotifDrawerBottom"
+                class="w-full py-2.5 rounded-lg bg-surface-subtle text-on-surface font-label text-label-md hover:bg-surface-card transition-colors">Close</button>
+    </div>
+</aside>
+
+<script>
+(function () {
+    var drawer = document.getElementById('notifDrawer'),
+        backdrop = document.getElementById('notifBackdrop'),
+        bell = document.getElementById('btnNotificationBell'),
+        badge = document.getElementById('notificationBadge'),
+        closeBtn = document.getElementById('btnCloseNotifDrawer'),
+        closeBtnBottom = document.getElementById('btnCloseNotifDrawerBottom'),
+        listEl = document.getElementById('notifDrawerList'),
+        emptyEl = document.getElementById('notifDrawerEmpty');
+
+    function openDrawer() {
+        drawer.classList.remove('translate-x-full');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.classList.remove('hidden');
+        loadNotifications();
+        fetch('/Notification/MarkRead', { method: 'POST' })
+            .then(function () { if (badge) badge.classList.add('hidden'); });
+    }
+
+    function closeDrawer() {
+        drawer.classList.add('translate-x-full');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.classList.add('hidden');
+    }
+
+    function loadNotifications() {
+        fetch('/Notification/GetList')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data || !data.success) return;
+                if (badge) badge.classList.toggle('hidden', !data.unreadCount);
+                if (!data.items.length) {
+                    listEl.innerHTML = '';
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+                emptyEl.classList.add('hidden');
+                listEl.innerHTML = data.items.map(function (n) {
+                    return '<div class="p-md rounded-lg border border-outline-subtle bg-surface hover:bg-surface-subtle transition-colors">' +
+                        '<p class="font-label text-label-md text-on-surface">' + n.title + '</p>' +
+                        '<p class="font-body text-body-sm text-on-surface-muted mt-xs">' + n.message + '</p>' +
+                        '<span class="block text-[11px] text-on-surface-muted mt-xs">' + n.createdAt + '</span></div>';
+                }).join('');
+            })
+            .catch(function () { });
+    }
+
+    if (bell) bell.addEventListener('click', openDrawer);
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    if (closeBtnBottom) closeBtnBottom.addEventListener('click', closeDrawer);
+    if (backdrop) backdrop.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDrawer();
+    });
+
+    // Exposed so Dashboard's SignalR handler can refresh drawer data.
+    window.loadNotificationsDrawer = loadNotifications;
+})();
+</script>

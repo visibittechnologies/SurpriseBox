@@ -381,31 +381,10 @@
                 });
             }
 
-            // Load and display in-app notifications from NotificationController
-            async function loadNotifications() {
-                try {
-                    const res = await fetch('/Notification/GetList');
-                    const data = await res.json();
-                    const listEl = document.getElementById('notifList');
-                    if (listEl && data && data.success) {
-                        listEl.innerHTML = data.items.length
-                            ? data.items.map(n => `<div class="p-sm rounded-md border border-outline bg-surface"><p class="font-label text-label-md text-on-surface">${n.title}</p><p class="font-body text-body-sm text-on-surface-muted">${n.message}</p><span class="text-[11px] text-on-surface-muted">${n.createdAt}</span></div>`).join('')
-                            : '<p class="text-body-sm text-on-surface-muted text-center py-md">No notifications yet.</p>';
-                    }
-                } catch (e) { }
+            // Shared notification drawer (Views/Shared/NotificationDrawer.cshtml) handles bell click + data.
+            function loadNotifications() {
+                if (window.loadNotificationsDrawer) window.loadNotificationsDrawer();
             }
-
-            $(document).on('click', 'button:has(.material-symbols-outlined)', function () {
-                if ($(this).text().includes('notifications')) {
-                    if (!$('#notifModal').length) {
-                        $('body').append('<div id="notifModal" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-md"><div class="w-full max-w-[360px] rounded-xl bg-surface-card p-lg shadow-xl flex flex-col gap-md"><div class="flex items-center justify-between"><h3 class="font-title text-title-md text-on-surface">Notifications</h3><button type="button" id="btnCloseNotif" class="text-on-surface-muted">&times;</button></div><div id="notifList" class="flex flex-col gap-xs max-h-[300px] overflow-y-auto"></div></div></div>');
-                    }
-                    $('#notifModal').removeClass('hidden');
-                    loadNotifications();
-                    fetch('/Notification/MarkRead', { method: 'POST' });
-                }
-            });
-            $(document).on('click', '#btnCloseNotif', function () { $('#notifModal').addClass('hidden'); });
 
             // Register Firebase Web Push Service Worker
             if ('serviceWorker' in navigator && 'Notification' in window) {
