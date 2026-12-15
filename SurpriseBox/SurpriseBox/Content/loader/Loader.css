@@ -24,21 +24,47 @@
     gap: 16px;
 }
 
-/* CSS Spinner */
+/* Mystery Box Loader Container */
+.mystery-loader-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* CSS Gradient Aura Ring */
 .process-loader {
-    width: 44px;
-    height: 44px;
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
     background: conic-gradient(from 0deg, #4F46E5, #A855F7, #F43F5E, transparent 75%);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-    animation: spinner 0.75s linear infinite;
+    animation: spinner 0.85s linear infinite;
+}
+
+/* Shaking Mystery Gift Box */
+.mystery-box-icon {
+    font-size: 28px;
+    line-height: 1;
+    animation: mysteryShake 1.2s ease-in-out infinite;
+    user-select: none;
 }
 
 @keyframes spinner {
     to {
         transform: rotate(360deg);
     }
+}
+
+@keyframes mysteryShake {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    20% { transform: scale(1.08) rotate(-8deg); }
+    40% { transform: scale(1.1) rotate(8deg); }
+    60% { transform: scale(1.06) rotate(-5deg); }
+    80% { transform: scale(1.03) rotate(4deg); }
 }
 
 .textspan {

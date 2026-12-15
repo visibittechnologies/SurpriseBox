@@ -177,7 +177,19 @@
     <script src="~/MyAppJS/surprisebox-client.js?v=20261207b"></script>
     <div id="loading-div-background">
         <div id="loading-div">
-            <div class="process-loader"></div>
+            <div class="mystery-loader-wrap">
+                <div class="process-loader"></div>
+                <svg class="mystery-box-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="sbGiftGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#4F46E5" />
+                            <stop offset="50%" stop-color="#A855F7" />
+                            <stop offset="100%" stop-color="#F43F5E" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8h16ZM12 7v15M4 12V9a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3H4ZM12 8H8.5a2.5 2.5 0 1 1 0-5C10.5 3 12 8 12 8Zm0 0h3.5a2.5 2.5 0 1 0 0-5C13.5 3 12 8 12 8Z" stroke="url(#sbGiftGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </div>
             <p id="global-loader-text" class="mt-3 text-sm font-semibold text-slate-700">Please wait...</p>
         </div>
     </div>
