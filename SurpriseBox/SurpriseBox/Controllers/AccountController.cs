@@ -14,18 +14,26 @@ namespace SurpriseBox.Controllers
     public class AccountController : Controller
     {
 
-        public ActionResult Index()
+        public ActionResult Index(string returnUrl)
         {
             if (SurpriseBox.Models.Helpers.RestoreSessionIfNeeded())
+            {
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl);
                 return RedirectToAction("Userdashboards", "Home");
+            }
 
             return View();
         }
 
-        public ActionResult Login()
+        public ActionResult Login(string returnUrl)
         {
             if (SurpriseBox.Models.Helpers.RestoreSessionIfNeeded())
+            {
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl);
                 return RedirectToAction("Userdashboards", "Home");
+            }
 
             return View();
         }
