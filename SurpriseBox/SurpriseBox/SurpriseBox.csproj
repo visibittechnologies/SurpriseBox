@@ -191,6 +191,7 @@
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\BaseController.cs" />
     <Compile Include="DAL\MySqlHelper.cs" />
     <Compile Include="DAL\Parameters.cs" />
     <Compile Include="BAL\Account.cs" />

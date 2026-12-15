@@ -5,7 +5,7 @@ using System.Web.Mvc;
 
 namespace SurpriseBox.Controllers
 {
-    public class NotificationController : Controller
+    public class NotificationController : BaseController
     {
         // Get latest notifications and unread count for logged-in user
         [HttpGet]

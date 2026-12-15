@@ -31,8 +31,7 @@ namespace SurpriseBox.Controllers
 
         public ActionResult Logout()
         {
-            Session.Clear();
-            Session.Abandon();
+            SurpriseBox.Models.Helpers.ClearUserSession();
             return RedirectToAction("Index", "Account");
         }
 
@@ -63,10 +62,8 @@ namespace SurpriseBox.Controllers
                 }
                 SurpriseBox.BAL.Account.SaveAnonUser(anonSeed);
 
-                // Keep display info in Session only (never written to SQL Server)
-                Session["UserName"] = payload.Name;
-                Session["UserEmail"] = payload.Email;
-                Session["UserPicture"] = payload.Picture;
+                // Save in Session + persistent Auth Cookie (30 days)
+                SurpriseBox.Models.Helpers.SetUserSession(anonSeed, payload.Name, payload.Email, payload.Picture);
 
                 return Json(new { success = true, redirectUrl = Url.Action("Userdashboards", "Home") });
             }
@@ -109,8 +106,5 @@ namespace SurpriseBox.Controllers
             }
         }
         #endregion
-       
-      
-       
     }
 }

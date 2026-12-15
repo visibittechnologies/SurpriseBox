@@ -6,20 +6,8 @@ using System.Web.Mvc;
 
 namespace SurpriseBox.Controllers
 {
-    public class HomeController : Controller
+    public class HomeController : BaseController
     {
-        protected override void OnActionExecuting(ActionExecutingContext filterContext)
-        {
-            if (Session["UserEmail"] == null)
-            {
-                var rawUrl = filterContext.HttpContext.Request.RawUrl;
-                filterContext.Result = new RedirectToRouteResult(
-                    new System.Web.Routing.RouteValueDictionary(new { controller = "Account", action = "Index", returnUrl = rawUrl })
-                );
-                return;
-            }
-            base.OnActionExecuting(filterContext);
-        }
         public ActionResult Index()
         {
             return View();
