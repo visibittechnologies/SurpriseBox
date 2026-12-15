@@ -215,9 +215,17 @@
                     const targetUrl = '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + (fromName ? '&from=' + encodeURIComponent(fromName) : '') + hash;
                     Swal.fire({
                         icon: 'success',
+                        iconColor: '#A855F7',
                         title: 'Claimed!',
                         text: 'You have successfully claimed this box',
-                        confirmButtonText: 'OK'
+                        confirmButtonText: 'OK',
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'rounded-2xl max-w-[340px] w-[90%] p-5 shadow-xl',
+                            title: 'text-xl font-bold text-slate-800',
+                            htmlContainer: 'text-sm text-slate-600',
+                            confirmButton: 'w-full min-w-[200px] py-3 px-6 rounded-xl font-semibold text-white bg-gradient-to-r from-primary via-orchid-purple to-warm-coral shadow-md active:scale-[0.98] transition-transform'
+                        }
                     }).then(() => {
                         window.location.href = targetUrl;
                     });
