@@ -1,4 +1,4 @@
-# SurpriseBox — Project Review & Architecture Presentation
+﻿# SurpriseBox — Project Review & Architecture Presentation
 
 ## 1. Executive Summary
 **SurpriseBox** is a **Zero-Knowledge, Zero-PII, 12-Participant Anonymous Sharing Platform**. Friends create a mystery box, share a secret link, and once **12 unique participants** contribute, the box unlocks and reveals all 12 surprises in a **shuffled, anonymous** order. After each participant views the reveal once, the link and local key **auto-expire** for that user.
@@ -118,3 +118,16 @@ flowchart LR
   **A:** `participant_count` box create par `1` hota hai, Claim (`@flag = 8`) par `1` hi rehta hai, aur `"Add My Secret"` (`@flag = 2`) par `2` + `has_replied = 1` hota hai. Inbox count (`X / 12`) user ke claimed boxes + replied outbox boxes se calculate hota hai.
 - **Q: Kya Receiver ke IndexedDB me bhi box save hota hai?**  
   **A:** Haan, link open karte hi `boxCode` aur `aesKey` Receiver ke local `SurpriseBoxDB` me save ho jate hain, aur 1-time view ke baad purge ho jate hain.
+
+
+---
+
+## 8. Latest Updates & Workflows (Dec 14–15, 2026)
+
+### ✅ Recent Commits & Enhancements
+- **Inbox Queue Logic (`ca773d9`):** Har inbox queue me maximum **12 unique boxes** hote hain; **Shuffle & Open All** par sirf current active 12 boxes open hote hain (`inbox_state = 'ACTIVE'`, `has_viewed = 0`).
+- **12-Box Opening Fix (`c6bf91a`):** `UnlockAnimation` par sabhi 12 unlocked boxes sahi se load aur render hote hain; `QUEUED` boxes premature view/expire nahi hote.
+- **Media, Audio & Link Fixes (`2fdbeaa`):** Create aur Reply dono flows me **Image**, **Video**, **Audio**, aur **Link** encryption, Google Drive upload, aur decryption/playback end-to-end fixed.
+- **Descriptive Flags & Single-Line Comments (`87e02e9`):** Stored procedures, `.cs` controllers, `.js`, aur `.cshtml` files me descriptive flag names aur single-line comments add kiye gaye.
+- **Closed-Browser Push Trigger (`246c93b`):** In-app notifications, SignalR, aur server-side FCM/push trigger implemented.
+- **Common Global Loader (`9cabaa1`):** `Views/Shared/_Layout.cshtml` me `Content/loader/Loader.css` ke saath `window.showLoader(message)` aur `window.hideLoader()` add karke **Create Box**, **Media Upload**, **Reply**, **Claim**, aur **Shuffle & Open All** par wire kiya gaya.
