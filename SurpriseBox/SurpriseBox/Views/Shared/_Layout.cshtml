@@ -223,6 +223,26 @@
                     var el = document.getElementById('loading-div-background');
                     if (el) el.style.display = 'none';
                 };
+                // Global loader on menu links and buttons across the site
+                window.addEventListener('pageshow', window.hideLoader);
+                document.addEventListener('click', function (e) {
+                    var link = e.target.closest('a[href]');
+                    if (link) {
+                        var href = link.getAttribute('href') || '';
+                        if (href && href !== '#' && !href.startsWith('javascript:') && link.target !== '_blank' && !link.hasAttribute('data-no-loader')) {
+                            window.showLoader('Loading...');
+                        }
+                        return;
+                    }
+                    var btn = e.target.closest('button, input[type="submit"], input[type="button"]');
+                    if (btn && !btn.disabled && !btn.hasAttribute('data-no-loader')) {
+                        if (btn.getAttribute('role') === 'tab' || btn.classList.contains('role-tab') || (btn.getAttribute('aria-label') || '').toLowerCase().indexOf('close') !== -1) return;
+                        window.showLoader();
+                        setTimeout(function () {
+                            if (typeof jQuery === 'undefined' || jQuery.active === 0) window.hideLoader();
+                        }, 600);
+                    }
+                });
     </script>
     @RenderSection("scripts", required: false)
 </body>
