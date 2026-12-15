@@ -21,9 +21,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Create a new SurpriseBox with Slot 1
+    -- Create a new SurpriseBox with Slot 1 (max 2 active boxes per user)
     IF (@flag = 'CREATE_BOX')
     BEGIN
+        IF ((SELECT COUNT(1) FROM [dbo].[tbl_boxes] WHERE creator_anon_hash = @anon_hash AND status = 'LOCKED') >= 2)
+        BEGIN
+            SELECT 0 AS box_id, @box_code AS box_code, 0 AS participant_count, 'LIMIT_REACHED' AS status;
+            RETURN;
+        END
+
         BEGIN TRANSACTION;
         -- Insert box header with LOCKED status
         INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
@@ -275,7 +281,7 @@ BEGIN
                 INNER JOIN [dbo].[tbl_boxes] b3 ON p3.box_id = b3.box_id
                 WHERE p3.anon_hash = @anon_hash AND b3.creator_anon_hash = @c_creator
                   AND p3.inbox_state = 'QUEUED'
-            ) >= 2)
+            ) >= 1)
             BEGIN
                 ROLLBACK TRANSACTION;
                 SELECT 'QUEUE_FULL' AS result_code;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewBag.Title - Surprise Box</title>
+    <title>@ViewBag.Title - Mystery Box</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
         /** @@type {import('tailwindcss').Config} */
@@ -163,7 +163,7 @@
     {
         <div class="min-h-screen w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between">
             @Html.Partial("_HeaderMenu")
-            <div class="flex-1 flex flex-col">
+            <div class="flex-1 flex flex-col pb-20">
                 @RenderBody()
             </div>
             @Html.Partial("_FooterMenu")

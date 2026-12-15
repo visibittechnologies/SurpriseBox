@@ -6,7 +6,7 @@
 
         <!-- Contextual Header -->
         <header class="flex items-center justify-between px-xl pt-2xl pb-md anim-pop">
-            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)] hover:bg-primary-soft hover:text-primary transition-colors">
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" onclick="window.location.href='@Url.Action("Userdashboards", "Home")'" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)] hover:bg-primary-soft hover:text-primary transition-colors">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
             <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Pack Your Surprise</h1>
@@ -26,10 +26,6 @@
                     <button role="tab" id="tab-image" aria-selected="false" aria-controls="panel-image" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-coral-soft text-on-coral-soft border border-warm-coral/20 shrink-0 transition-transform hover:scale-[1.03]">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">image</span>
                         <span data-design-text-token="label-md" class="font-label text-label-md">Image</span>
-                    </button>
-                    <button role="tab" id="tab-video" aria-selected="false" aria-controls="panel-video" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-orchid-soft text-on-orchid-soft border border-orchid-purple/20 shrink-0 transition-transform hover:scale-[1.03]">
-                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">videocam</span>
-                        <span data-design-text-token="label-md" class="font-label text-label-md">Video</span>
                     </button>
                     <button role="tab" id="tab-audio" aria-selected="false" aria-controls="panel-audio" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-amber-soft text-on-amber-soft border border-amber-gold/25 shrink-0 transition-transform hover:scale-[1.03]">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
@@ -145,15 +141,21 @@
                 </div>
 
 
-                <!-- WhatsApp & Social Share Icons -->
+                <!-- WhatsApp, Instagram & More Share Icons -->
                 <div class="flex flex-col gap-sm">
                     <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider">Share via</span>
-                    <div class="grid grid-cols-2 gap-sm">
+                    <div class="grid grid-cols-3 gap-sm">
                         <button id="btnShareWhatsApp" type="button" class="flex flex-col items-center gap-xs py-sm px-xs rounded-lg bg-surface hover:bg-mint-soft transition-colors min-w-0">
                             <span class="w-10 h-10 rounded-full bg-mint-soft text-on-mint-soft flex items-center justify-center">
                                 <svg class="w-5 h-5 fill-[#25D366]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-.984-.328-1.688-.641-2.969-1.281-4.906-4.266-5.047-4.453-.141-.188-1.203-1.594-1.203-3.047 0-1.453.766-2.172 1.031-2.469.266-.297.578-.375.781-.375.188 0 .391 0 .563.016.172.016.406-.063.641.484.25.578.828 2.016.906 2.172.078.156.125.344.016.547-.109.203-.156.328-.313.5-.156.172-.328.391-.469.531-.156.156-.328.328-.141.641.188.313.844 1.391 1.813 2.25 1.25 1.109 2.297 1.453 2.609 1.609.313.156.5.125.688-.094.188-.219.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.203 1.047.328.156.547.234.625.375.078.141.078.797-.172 1.5z"/></svg>
                             </span>
                             <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">WhatsApp</span>
+                        </button>
+                        <button id="btnShareInstagram" type="button" class="flex flex-col items-center gap-xs py-sm px-xs rounded-lg bg-surface hover:bg-coral-soft transition-colors min-w-0">
+                            <span class="w-10 h-10 rounded-full bg-coral-soft text-warm-coral flex items-center justify-center">
+                                <svg class="w-5 h-5 fill-[#E1306C]" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                            </span>
+                            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Instagram</span>
                         </button>
                         <button id="btnShareMore" type="button" class="flex flex-col items-center gap-xs py-sm px-xs rounded-lg bg-surface hover:bg-orchid-soft transition-colors min-w-0">
                             <span class="w-10 h-10 rounded-full bg-orchid-soft text-on-orchid-soft flex items-center justify-center">
@@ -183,7 +185,7 @@
                 $('#lblCharCount').text(this.value.length + ' / 280');
             });
 
-            // Switch between Text, Image, Video, Audio, and Link tabs
+            // Switch between Text, Image, Audio, and Link tabs
             $('[role="tab"]').on('click', function () {
                 activeType = this.id.replace('tab-', '');
                 $('[role="tab"]').attr('aria-selected', 'false').removeClass('bg-primary text-on-primary').addClass('bg-surface text-on-surface-muted');
@@ -195,7 +197,7 @@
                 } else if (activeType === 'link') {
                     $('#panel-link').removeClass('hidden').addClass('flex');
                 } else {
-                    const acceptMap = { image: 'image/*', video: 'video/*', audio: 'audio/*' };
+                    const acceptMap = { image: 'image/*', audio: 'audio/*' };
                     $('#fileMediaInput').attr('accept', acceptMap[activeType] || '*/*').val('');
                     $('#lblMediaTitle').text('Upload ' + activeType.toUpperCase() + ' (Max 25 MB)');
                     $('#lblMediaError').addClass('hidden').text('');
@@ -283,14 +285,20 @@
             // Share encrypted link on WhatsApp
             $('#btnShareWhatsApp').on('click', function () {
                 if (!currentShareUrl) return;
-                const msg = encodeURIComponent('Open my Mystery SurpriseBox (unlocks at 12/12): ' + currentShareUrl);
+                const msg = encodeURIComponent('Open my Mystery Box (unlocks at 12/12): ' + currentShareUrl);
                 window.open('https://wa.me/?text=' + msg, '_blank');
+            });
+            // Share encrypted link on Instagram (copy link + open Instagram)
+            $('#btnShareInstagram').on('click', async function () {
+                if (!currentShareUrl) return;
+                await navigator.clipboard.writeText(currentShareUrl);
+                window.open('https://www.instagram.com/', '_blank');
             });
             // Share encrypted link via native Web Share API (More)
             $('#btnShareMore').on('click', async function () {
                 if (!currentShareUrl) return;
                 if (navigator.share) {
-                    await navigator.share({ title: 'SurpriseBox', text: 'Open my Mystery SurpriseBox (unlocks at 12/12):', url: currentShareUrl });
+                    await navigator.share({ title: 'Mystery Box', text: 'Open my Mystery Box (unlocks at 12/12):', url: currentShareUrl });
                 } else {
                     await navigator.clipboard.writeText(currentShareUrl);
                 }

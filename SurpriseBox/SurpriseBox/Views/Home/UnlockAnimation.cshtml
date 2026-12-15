@@ -30,7 +30,6 @@
                     <div id="card-photo-wrap" class="overflow-hidden rounded-xl border border-outline-subtle shadow-sm">
                         <img id="card-photo-img" src="" alt="Surprise Media" class="w-full h-72 object-cover">
                     </div>
-                    <video id="card-video-player" controls class="hidden w-full h-72 rounded-xl bg-black"></video>
                     <audio id="card-audio-player" controls class="hidden w-full"></audio>
                     <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
 
@@ -67,6 +66,12 @@
                         <span id="card-duration" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums shrink-0">0:18</span>
                     </div>
                 </div>
+
+                <!-- Share to Story CTA -->
+                <button id="btnShareStory" type="button" class="w-full inline-flex items-center justify-center gap-xs rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-md py-sm font-label text-label-md shadow-sm hover:opacity-95 active:scale-[0.98] transition-all">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_stories</span>
+                    <span>Share to Story (WhatsApp / Instagram)</span>
+                </button>
 
                 <!-- Prev / Swipe Hint / Next Controls -->
                 <footer class="flex items-center justify-between gap-sm pt-xs">
@@ -110,17 +115,16 @@
             // Toggle media/link players and bind decrypted Blob URLs
             document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
-            document.getElementById('card-video-player').classList.toggle('hidden', !c.showVideo);
             document.getElementById('card-audio-player').classList.toggle('hidden', !c.showAudio);
             document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
             if (c.showPhoto && c.mediaUrl) document.getElementById('card-photo-img').src = c.mediaUrl;
-            if (c.showVideo && c.mediaUrl) document.getElementById('card-video-player').src = c.mediaUrl;
             if (c.showAudio && c.mediaUrl) document.getElementById('card-audio-player').src = c.mediaUrl;
             if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
         }
 
         function swipeCard(dir, step) {
-            const delta = typeof step === 'number' ? step : 1;
+            if (cards.length <= 1) return;
+            const delta = typeof step === 'number' ? step : (dir > 0 ? -1 : 1);
             cardEl.style.transform = `translateX(${dir * 110}%) rotate(${dir * 12}deg)`;
             cardEl.style.opacity = '0';
             setTimeout(() => {
@@ -145,8 +149,9 @@
         });
 
         let startX = null;
+        cardEl.style.touchAction = 'pan-y';
         cardEl.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button')) return;
+            if (e.target.closest('button') || cards.length <= 1) return;
             startX = e.clientX;
         });
         cardEl.addEventListener('pointermove', (e) => {
@@ -158,8 +163,68 @@
             if (startX === null) return;
             const dx = e.clientX - startX;
             startX = null;
-            if (Math.abs(dx) > 70) swipeCard(dx > 0 ? 1 : -1);
+            if (Math.abs(dx) > 70) swipeCard(dx > 0 ? 1 : -1, dx > 0 ? -1 : 1);
             else cardEl.style.transform = '';
+        });
+        cardEl.addEventListener('pointercancel', () => {
+            startX = null;
+            cardEl.style.transform = '';
+        });
+
+        $('#btnShareStory').on('click', async function () {
+            const c = cards[idx];
+            if (!c) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = 1080;
+            canvas.height = 1920;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+            grad.addColorStop(0, '#4F46E5');
+            grad.addColorStop(0.5, '#9333EA');
+            grad.addColorStop(1, '#F43F5E');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1080, 1920);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.beginPath();
+            ctx.roundRect(80, 420, 920, 1080, 48);
+            ctx.fill();
+
+            ctx.fillStyle = '#4F46E5';
+            ctx.font = 'bold 42px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Mystery Box', 540, 520);
+
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 52px sans-serif';
+            ctx.fillText(c.title || 'Mystery Secret', 540, 620);
+
+            ctx.fillStyle = '#374151';
+            ctx.font = '44px sans-serif';
+            const words = (c.note || '').split(/\s+/);
+            let line = '', y = 740;
+            for (const w of words) {
+                const test = line ? line + ' ' + w : w;
+                if (ctx.measureText(test).width > 780) {
+                    ctx.fillText(line, 540, y);
+                    line = w;
+                    y += 62;
+                    if (y > 1380) break;
+                } else {
+                    line = test;
+                }
+            }
+            if (line && y <= 1380) ctx.fillText(line, 540, y);
+
+            const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+            const file = new File([blob], 'mystery-box-story.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: 'Mystery Box', text: c.note || '' }); return; } catch (e) { }
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'mystery-box-story.png';
+            a.click();
         });
 
         // Fetch shuffled encrypted items from server (or IndexedDB) and decrypt in-browser with #key=
@@ -202,14 +267,13 @@
                             note: item.content || '',
                             duration: '0:18',
                             showPhoto: item.itemType === 'image',
-                            showVideo: item.itemType === 'video',
                             showAudio: item.itemType === 'audio',
                             showLink: item.itemType === 'link',
                             _boxCode: item._boxCode,
                             _aesKey: item._aesKey
                         }));
                         renderCard(0);
-                        // Decrypt Google Drive media (image, video, audio) for Inbox cards
+                        // Decrypt Google Drive media (image, audio) for Inbox cards
                         for (const bx of inboxBoxes) {
                             const k = keyMap[bx.boxCode];
                             if (!k) continue;
@@ -218,7 +282,7 @@
                                 const bData = await bRes.json();
                                 if (bData.success && bData.blobs) {
                                     for (const b of bData.blobs) {
-                                        const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
+                                        const card = cards.find(x => (x.showPhoto || x.showAudio) && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
                                         if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
                                     }
                                     renderCard(idx);

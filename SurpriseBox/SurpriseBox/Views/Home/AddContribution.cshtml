@@ -23,10 +23,6 @@
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">image</span>
             <span class="font-label text-label-sm">Image</span>
         </button>
-        <button type="button" role="tab" aria-selected="false" onclick="selectTab('video', this)" class="format-tab flex flex-col items-center gap-xs py-sm px-xs rounded-md bg-surface text-on-surface-muted hover:text-on-surface transition-colors">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">videocam</span>
-            <span class="font-label text-label-sm">Video</span>
-        </button>
         <button type="button" role="tab" aria-selected="false" onclick="selectTab('audio', this)" class="format-tab flex flex-col items-center gap-xs py-sm px-xs rounded-md bg-surface text-on-surface-muted hover:text-on-surface transition-colors">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
             <span class="font-label text-label-sm">Audio</span>
@@ -48,7 +44,7 @@
             <textarea id="txtSecretMessage" rows="4" maxlength="280" placeholder="Write your anonymous secret..." class="w-full p-md rounded-md bg-surface text-on-surface border border-outline font-body text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"></textarea>
         </div>
 
-        <!-- MEDIA Panel (Image / Video / Audio) -->
+        <!-- MEDIA Panel (Image / Audio) -->
         <div id="panel-media" class="tab-panel hidden flex-col gap-sm">
             <h2 id="lblContribMediaTitle" class="font-title text-title-md text-on-surface">Upload File (Max 25 MB)</h2>
             <label for="fileContribMedia" class="cursor-pointer rounded-md border-2 border-dashed border-outline bg-surface p-xl flex flex-col items-center justify-center gap-sm text-center hover:border-primary transition-colors">
@@ -77,14 +73,11 @@
     <p id="errContribution" class="hidden text-xs text-warm-coral font-medium text-center"></p>
     <a id="lnkBackDashboard" href="@Url.Action("Userdashboards", "Home")" class="hidden text-center font-label text-label-md text-primary underline">Go to Dashboard</a>
 
-    <!-- Submit Button -->
+    <!-- Submit Button (Reply Compulsory) -->
     <button id="btnAddSecret" type="button" class="w-full inline-flex items-center justify-center gap-sm px-xl py-lg rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_8px_22px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform font-label text-label-lg">
         <span>Send My Reply</span>
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
     </button>
-    <a href="@Url.Action("Userdashboards", "Home")" class="w-full inline-flex items-center justify-center rounded-lg border border-outline bg-surface-card text-on-surface-muted px-md py-sm font-label text-label-md hover:border-primary transition-colors">
-        Skip &amp; Go to Dashboard
-    </a>
 </main>
 
 @section scripts {
@@ -100,7 +93,7 @@
             } else if (type === 'link') {
                 $('#panel-link').removeClass('hidden').addClass('flex');
             } else {
-                const acceptMap = { image: 'image/*', video: 'video/*', audio: 'audio/*' };
+                const acceptMap = { image: 'image/*', audio: 'audio/*' };
                 $('#fileContribMedia').attr('accept', acceptMap[type] || '*/*').val('');
                 $('#lblContribMediaTitle').text('Upload ' + type.toUpperCase() + ' (Max 25 MB)');
                 $('#lblContribFileName').text('Tap to choose ' + type + ' file (Max 25 MB)');

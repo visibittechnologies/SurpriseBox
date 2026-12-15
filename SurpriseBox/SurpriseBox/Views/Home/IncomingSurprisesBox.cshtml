@@ -12,7 +12,7 @@
         <header class="relative z-10 flex items-center justify-between pt-sm anim-pop">
             <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-card border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
                 <span class="material-symbols-outlined text-[18px] text-warm-coral" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">redeem</span>
-                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Surprise Box</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Mystery Box</span>
             </div>
             <span data-component-id="badge-added" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-amber-soft text-on-amber-soft shadow-sm">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock_open</span>
@@ -37,7 +37,7 @@
                 <!-- Headline & Claim Instruction -->
                 <div class="flex flex-col items-center gap-sm">
                     <h1 id="lblIncomingHeadline" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
-                        Someone sent you a Surprise Box!
+                        Someone sent you a Mystery Box!
                     </h1>
                     <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-lg py-xs rounded-full bg-orchid-soft text-on-orchid-soft">
                         <span id="lblIncomingBadge" data-design-text-token="label-md" class="font-label text-label-md">Claim this box before it expires.</span>
@@ -71,9 +71,6 @@
                         </span>
                         <span id="lblClaimBtnText" data-design-text-token="label-lg" class="font-label text-label-lg">Claim This Box</span>
                     </a>
-                    <a id="btnSkipToDashboard" href="@Url.Action("Userdashboards", "Home")" class="hidden w-full inline-flex items-center justify-center rounded-lg border border-outline bg-surface-card text-on-surface-muted px-md py-sm font-label text-label-md hover:border-primary transition-colors">
-                        Skip &amp; Go to Dashboard
-                    </a>
                     <p id="lblIncomingFooterNote" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-pretty">
                         Your secret is encrypted in your browser before sealing.
                     </p>
@@ -84,7 +81,7 @@
         <!-- Secondary Action: Send One Back -->
         <footer class="relative z-10 flex justify-center pb-sm anim-pop" style="animation-delay: 160ms;">
             <a href="@Url.Action("CreateSurpriBox", "Home")" class="inline-flex items-center gap-xs text-primary hover:opacity-80 transition-opacity">
-                <span data-design-text-token="label-md" class="font-label text-label-md">Send a Surprise Box Back</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Send a Mystery Box Back</span>
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
             </a>
         </footer>
