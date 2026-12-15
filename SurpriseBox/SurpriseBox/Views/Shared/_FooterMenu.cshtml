@@ -14,7 +14,7 @@
 }
 
 <!-- Bottom Navigation Bar (Fixed) -->
-<nav aria-label="Main navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 rounded-t-2xl border-t-2 border-primary/20 bg-gradient-to-r from-surface-card via-primary-soft/30 to-coral-soft/30 backdrop-blur-md shadow-[0_-8px_24px_rgba(79,70,229,0.12)] px-lg py-sm flex items-center justify-around">
+<nav aria-label="Main navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-full sm:max-w-[430px] z-30 rounded-t-2xl border-t-2 border-primary/20 bg-gradient-to-r from-surface-card via-primary-soft/30 to-coral-soft/30 backdrop-blur-md shadow-[0_-8px_24px_rgba(79,70,229,0.12)] px-lg pt-sm pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around">
     <a href="@Url.Action("Userdashboards", "Home")"
        @(isHome ? "aria-current=\"page\"" : "")
        class="flex flex-col items-center gap-xs px-md py-xs rounded-xl transition-all @(isHome ? "bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]" : "text-on-surface-muted hover:text-primary")">
