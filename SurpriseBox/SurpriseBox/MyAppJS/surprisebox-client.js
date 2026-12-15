@@ -108,6 +108,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                         return;
                     }
                 } catch (e) { /* Offline fallback: kept in IndexedDB */ }
+                syncBoxToFirestore({ boxCode, aesKey });
                 resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/Home/IncomingSurprisesBox?box=${boxCode}#key=${aesKey}` });
             };
             tx.onerror = () => reject(tx.error);
@@ -154,6 +155,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 if (box.count >= 12) box.status = "UNLOCKED";
 
                 boxStore.put(box);
+                syncBoxToFirestore(box);
                 tx.objectStore("items").add({
                     boxCode,
                     cipherText: encrypted.cipherText,
@@ -196,6 +198,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 if (typeof count === 'number') existing.count = count;
                 if (status) existing.status = status;
                 store.put(existing);
+                if (existing.aesKey) syncBoxToFirestore(existing);
             };
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
@@ -283,6 +286,55 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return await res.json();
     }
 
+    function getFirestoreDb() {
+        try {
+            if (typeof firebase !== 'undefined' && firebase.firestore && window.SB_ANON_SEED) {
+                return firebase.firestore();
+            }
+        } catch (e) { }
+        return null;
+    }
+
+    function syncBoxToFirestore(box) {
+        const fs = getFirestoreDb();
+        if (!fs || !box || !box.boxCode || !box.aesKey) return;
+        fs.collection('users').doc(window.SB_ANON_SEED).collection('boxes').doc(box.boxCode).set({
+            boxCode: box.boxCode,
+            aesKey: box.aesKey
+        }).catch(() => { });
+    }
+
+    async function syncFromFirestore() {
+        const fs = getFirestoreDb();
+        if (!fs) return [];
+        try {
+            const snap = await fs.collection('users').doc(window.SB_ANON_SEED).collection('boxes').get();
+            if (snap.empty) return [];
+            const db = await openDatabase();
+            const synced = [];
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction("boxes", "readwrite");
+                const store = tx.objectStore("boxes");
+                snap.forEach(doc => {
+                    const remote = doc.data();
+                    if (!remote || !remote.boxCode || !remote.aesKey) return;
+                    synced.push({ boxCode: remote.boxCode, aesKey: remote.aesKey });
+                    const req = store.get(remote.boxCode);
+                    req.onsuccess = () => {
+                        const local = req.result || { boxCode: remote.boxCode, participants: [], createdAt: Date.now() };
+                        if (!local.aesKey) local.aesKey = remote.aesKey;
+                        store.put(local);
+                    };
+                });
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+            return synced;
+        } catch (e) {
+            return [];
+        }
+    }
+
     // Download encrypted media from Google Drive and decrypt it client-side
     async function downloadAndDecryptMedia(driveFileId, aesKey, ivBase64, mimeType) {
         // Fetch encrypted binary from Google Drive endpoint
@@ -301,6 +353,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         createBox,
         addContribution,
         saveBoxMeta,
+        syncFromFirestore,
         purgeBoxData,
         getAllBoxes,
         getShuffledUnlockedItems,

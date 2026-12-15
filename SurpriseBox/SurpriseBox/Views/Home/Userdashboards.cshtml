@@ -167,6 +167,9 @@
 
         // Load live boxes from Server (/Home/GetMyBoxes) + IndexedDB (#key=) and subscribe to SignalR
         $(document).ready(async function () {
+            if (window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore) {
+                await SurpriseBoxClient.syncFromFirestore();
+            }
             const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes() : [];
             const localMap = {};
             localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });

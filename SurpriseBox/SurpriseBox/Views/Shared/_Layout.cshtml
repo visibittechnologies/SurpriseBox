@@ -175,6 +175,23 @@
     }
     <script src="~/Scripts/jquery-3.7.0.min.js"></script>
     <script src="~/MyAppJS/surprisebox-client.js?v=20261207b"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+     window.SB_ANON_SEED = '@(Session["AnonSeed"] as string ?? "")';
+     try {
+         if (!firebase.apps.length) {
+             firebase.initializeApp({
+                 apiKey: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:ApiKey"]',
+                 authDomain: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:AuthDomain"]',
+                 projectId: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:ProjectId"]',
+                 storageBucket: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:StorageBucket"]',
+                 messagingSenderId: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:MessagingSenderId"]',
+                 appId: '@System.Configuration.ConfigurationManager.AppSettings["Firebase:AppId"]'
+             });
+         }
+     } catch (e) { }
+    </script>
     <div id="loading-div-background">
         <div id="loading-div">
             <div class="mystery-loader-wrap">
@@ -194,18 +211,18 @@
         </div>
     </div>
     <script>
-        // Displays the common global loader overlay with an optional status message
-        window.showLoader = function (message) {
-            var el = document.getElementById('loading-div-background');
-            var textEl = document.getElementById('global-loader-text');
-            if (textEl) textEl.textContent = message || 'Please wait...';
-            if (el) el.style.display = 'flex';
-        };
-        // Hides the common global loader overlay
-        window.hideLoader = function () {
-            var el = document.getElementById('loading-div-background');
-            if (el) el.style.display = 'none';
-        };
+                // Displays the common global loader overlay with an optional status message
+                window.showLoader = function (message) {
+                    var el = document.getElementById('loading-div-background');
+                    var textEl = document.getElementById('global-loader-text');
+                    if (textEl) textEl.textContent = message || 'Please wait...';
+                    if (el) el.style.display = 'flex';
+                };
+                // Hides the common global loader overlay
+                window.hideLoader = function () {
+                    var el = document.getElementById('loading-div-background');
+                    if (el) el.style.display = 'none';
+                };
     </script>
     @RenderSection("scripts", required: false)
 </body>
