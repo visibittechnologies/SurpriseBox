@@ -20,8 +20,10 @@
     .anim-pop { animation: popIn 0.4s cubic-bezier(0.2, 0, 0, 1) both; }
     .anim-wiggle:hover { animation: giftWiggle 0.4s ease-in-out; }
     .anim-dot { animation: dotPulse 2s ease-in-out infinite; }
+    @@keyframes shimmerMove { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .shimmer { background: linear-gradient(110deg, var(--color-surface-subtle, #e8e8ef) 40%, #ffffff 50%, var(--color-surface-subtle, #e8e8ef) 60%); background-size: 200% 100%; animation: shimmerMove 1.4s linear infinite; }
     @@media (prefers-reduced-motion: reduce) {
-      .anim-pop, .anim-wiggle:hover, .anim-dot { animation: none !important; }
+      .anim-pop, .anim-wiggle:hover, .anim-dot, .shimmer { animation: none !important; }
     }
     </style>
 }
@@ -87,7 +89,11 @@
                 </div>
 
                 <div id="vaultSlotsGrid" class="grid grid-cols-3 gap-md">
-                    <!-- Populated dynamically via renderVaultDashboard() -->
+                    @for (var i = 0; i < 12; i++)
+                    {
+                        <div class="shimmer rounded-lg border border-outline-subtle min-h-[104px]" aria-hidden="true"></div>
+                    }
+                    <!-- Skeleton shimmer: data load hote hi renderVaultDashboard() isko real boxes se replace kar deta hai -->
                 </div>
             </section>
         </main>
@@ -167,18 +173,35 @@
 
         // Load live boxes from Server (/Home/GetMyBoxes) + IndexedDB (#key=) and subscribe to SignalR
         $(document).ready(async function () {
-            if (window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore) {
-                await SurpriseBoxClient.syncFromFirestore();
-            }
-            const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes() : [];
+            // Tab handler pehle register: load ke time click turant highlight hoga, data aate hi wahi tab render hoga (ek hi render)
+            let mergedBoxes = [];
+            let activeBox = null;
+            let dataReady = false;
+            $(document).on('click', '.role-tab', function () {
+                activeRole = $(this).attr('data-role');
+                $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
+                $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]');
+                if (dataReady) renderActiveTab();
+            });
+            // Firestore sync + server fetch + local IndexedDB all start together (single render below)
+            const firestoreSync = (window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore)
+                ? SurpriseBoxClient.syncFromFirestore().catch(() => [])
+                : Promise.resolve([]);
+            const serverSync = fetch('/Home/GetMyBoxes').then(res => res.json()).catch(() => null);
+            const localSync = window.SurpriseBoxClient ? SurpriseBoxClient.getAllBoxes().catch(() => []) : Promise.resolve([]);
+
+            const localBoxes = await localSync;
             const localMap = {};
             localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });
 
-            let mergedBoxes = [];
             try {
-                const res = await fetch('/Home/GetMyBoxes');
-                const srv = await res.json();
+                const srv = await serverSync;
                 if (srv && srv.success && Array.isArray(srv.boxes)) {
+                    // Firestore keys sirf tabhi wait honge jab local mein kisi box ki key missing ho (same data, koi mismatch nahi)
+                    let syncedMap = {};
+                    if (srv.boxes.some(sb => !(localMap[sb.boxCode] && localMap[sb.boxCode].aesKey))) {
+                        (await firestoreSync).forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
+                    }
                     mergedBoxes = srv.boxes.map(sb => ({
                         boxCode: sb.boxCode,
                         count: sb.count,
@@ -187,18 +210,23 @@
                         hasReplied: !!sb.hasReplied,
                         inboxState: sb.inboxState || 'ACTIVE',
                         boxRole: sb.boxRole || 'INBOX',
-                        aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
+                        aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || syncedMap[sb.boxCode] || ''
                     }));
-                    // Sync latest server count & status back into IndexedDB
+                    // Sync latest server count & status back into IndexedDB (background, does not block render)
                     if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
-                        for (const sb of mergedBoxes) {
-                            await SurpriseBoxClient.saveBoxMeta(sb.boxCode, null, sb.count, sb.status);
-                        }
+                        mergedBoxes.forEach(sb => {
+                            SurpriseBoxClient.saveBoxMeta(sb.boxCode, null, sb.count, sb.status).catch(() => { });
+                        });
                     }
                 }
             } catch (e) { }
 
             if (mergedBoxes.length === 0 && localBoxes.length > 0) {
+                if (localBoxes.some(b => b.boxCode && !b.aesKey)) {
+                    const syncedMap = {};
+                    (await firestoreSync).forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
+                    localBoxes.forEach(b => { if (b.boxCode && !b.aesKey && syncedMap[b.boxCode]) b.aesKey = syncedMap[b.boxCode]; });
+                }
                 mergedBoxes = localBoxes.slice().reverse();
             }
 
@@ -251,15 +279,8 @@
                 $('#boxSelectorRow').addClass('hidden').empty();
             }
 
-            let activeBox = getTabBoxes(activeRole)[0] || null;
+            activeBox = getTabBoxes(activeRole)[0] || null;
             function renderBoxSelector() { $('#boxSelectorRow').addClass('hidden').empty(); }
-
-            $(document).on('click', '.role-tab', function () {
-                activeRole = $(this).attr('data-role');
-                $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
-                $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]');
-                renderActiveTab();
-            });
 
             $(document).on('click', '.box-pill', function () {
                 const idx = parseInt($(this).attr('data-box-idx'), 10);
@@ -282,6 +303,7 @@
                 setTimeout(() => $('#lblVaultSlotsCount').text(activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open'), 2000);
             };
 
+            dataReady = true;
             renderActiveTab();
 
             // Wire Reply to Pending modal sheet with live locked boxes
