@@ -16,11 +16,17 @@ namespace SurpriseBox.Controllers
 
         public ActionResult Index()
         {
+            if (SurpriseBox.Models.Helpers.RestoreSessionIfNeeded())
+                return RedirectToAction("Userdashboards", "Home");
+
             return View();
         }
 
         public ActionResult Login()
         {
+            if (SurpriseBox.Models.Helpers.RestoreSessionIfNeeded())
+                return RedirectToAction("Userdashboards", "Home");
+
             return View();
         }
 
