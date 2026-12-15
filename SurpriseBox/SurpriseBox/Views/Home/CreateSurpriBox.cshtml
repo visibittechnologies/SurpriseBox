@@ -245,25 +245,31 @@
                     content = file.name + ' (' + Math.round(file.size / 1024) + ' KB)' + (caption ? ' — ' + caption : '');
                 }
 
-                const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
-                if (box && box.limitReached) {
-                    $('#lblSealError').text(box.message || 'Max 2 active boxes allowed.').removeClass('hidden');
-                    return;
-                }
-                // Upload encrypted media file to Google Drive if selected
                 const mediaFile = $('#fileMediaInput')[0]?.files[0];
-                if (activeType !== 'text' && activeType !== 'link' && mediaFile) {
-                    await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
+                const isMedia = activeType !== 'text' && activeType !== 'link' && mediaFile;
+                window.showLoader(isMedia ? 'Uploading media & sealing box...' : 'Creating your Surprise Box...');
+                try {
+                    const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
+                    if (box && box.limitReached) {
+                        $('#lblSealError').text(box.message || 'Max 2 active boxes allowed.').removeClass('hidden');
+                        return;
+                    }
+                    // Upload encrypted media file to Google Drive if selected
+                    if (isMedia) {
+                        await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
+                    }
+                    if (typeof BroadcastChannel !== 'undefined') {
+                        new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
+                    }
+                    const senderName = '@(Session["UserName"] ?? "")';
+                    currentShareUrl = senderName ? box.shareUrl.replace('#', '&from=' + encodeURIComponent(senderName) + '#') : box.shareUrl;
+                    $('#lblShareLink').text(currentShareUrl);
+                    // Prevent duplicate box creation on repeated clicks
+                    $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed ✓');
+                    document.getElementById('share-sheet')?.scrollIntoView({ behavior: 'smooth' });
+                } finally {
+                    window.hideLoader();
                 }
-                if (typeof BroadcastChannel !== 'undefined') {
-                    new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
-                }
-                const senderName = '@(Session["UserName"] ?? "")';
-                currentShareUrl = senderName ? box.shareUrl.replace('#', '&from=' + encodeURIComponent(senderName) + '#') : box.shareUrl;
-                $('#lblShareLink').text(currentShareUrl);
-                // Prevent duplicate box creation on repeated clicks
-                $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed ✓');
-                document.getElementById('share-sheet')?.scrollIntoView({ behavior: 'smooth' });
             });
 
             // Copy encrypted share link to clipboard

@@ -188,12 +188,18 @@
                 if (isClaimed || !boxCode) return;
                 if ($(this).attr('href')?.includes('Userdashboards')) return;
                 e.preventDefault();
-                const res = await fetch('/Home/ClaimBox', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ boxCode })
-                });
-                const data = await res.json();
+                window.showLoader('Claiming your Surprise Box...');
+                let data = null;
+                try {
+                    const res = await fetch('/Home/ClaimBox', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ boxCode })
+                    });
+                    data = await res.json();
+                } finally {
+                    window.hideLoader();
+                }
                 if (data && data.resultCode === 'ALREADY_CLAIMED') {
                     $('#lblClaimBtnText').text('Already Claimed');
                     $(this).addClass('opacity-50 pointer-events-none');

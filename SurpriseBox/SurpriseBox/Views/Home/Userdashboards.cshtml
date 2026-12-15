@@ -148,6 +148,7 @@
                     .addClass('bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary cursor-pointer')
                     .off('click')
                     .on('click', function () {
+                        window.showLoader('Unlocking your Surprise Boxes...');
                         window.location.href = '@Url.Action("UnlockAnimation", "Home")?mode=inbox';
                     })
                     .find('span:last').text('Shuffle & Open All');

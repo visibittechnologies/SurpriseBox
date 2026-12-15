@@ -124,6 +124,7 @@
     @RenderSection("styles", required: false)
     <link rel="icon" type="image/png" href="~/Content/Home/Image/favicon.png" />
     <link rel="shortcut icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/Content/loader/Loader.css" />
 </head>
 <body class="bg-surface text-on-surface font-body antialiased">
     @{
@@ -155,6 +156,26 @@
     }
     <script src="~/Scripts/jquery-3.7.0.min.js"></script>
     <script src="~/Scripts/surprisebox-client.js?v=20261207b"></script>
+    <div id="loading-div-background">
+        <div id="loading-div">
+            <div class="process-loader"></div>
+            <p id="global-loader-text" class="mt-3 text-sm font-semibold text-slate-700">Please wait...</p>
+        </div>
+    </div>
+    <script>
+        // Displays the common global loader overlay with an optional status message
+        window.showLoader = function (message) {
+            var el = document.getElementById('loading-div-background');
+            var textEl = document.getElementById('global-loader-text');
+            if (textEl) textEl.textContent = message || 'Please wait...';
+            if (el) el.style.display = 'flex';
+        };
+        // Hides the common global loader overlay
+        window.hideLoader = function () {
+            var el = document.getElementById('loading-div-background');
+            if (el) el.style.display = 'none';
+        };
+    </script>
     @RenderSection("scripts", required: false)
 </body>
 </html>

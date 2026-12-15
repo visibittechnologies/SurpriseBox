@@ -189,12 +189,15 @@
                 const $btn = $(this).prop('disabled', true).addClass('opacity-60');
                 $btn.find('span:first').text('SEALING...');
 
+                const mediaFile = $('#fileContribMedia')[0]?.files[0];
+                const isMedia = currentContributionType !== 'text' && currentContributionType !== 'link' && mediaFile;
+                window.showLoader(isMedia ? 'Uploading media & sending reply...' : 'Sending your reply...');
+
                 try {
                     const anonSeed = '@(Session["AnonSeed"] ?? "anon-guest")';
                     const result = await SurpriseBoxClient.addContribution(boxCode, aesKey, anonSeed, currentContributionType, content, null);
                     // Upload encrypted media file to Google Drive if selected
-                    const mediaFile = $('#fileContribMedia')[0]?.files[0];
-                    if (currentContributionType !== 'text' && currentContributionType !== 'link' && mediaFile) {
+                    if (isMedia) {
                         await SurpriseBoxClient.uploadEncryptedMedia(boxCode, aesKey, mediaFile);
                     }
                     if (result.duplicate) {
@@ -210,6 +213,8 @@
                 } catch (ex) {
                     $err.text('Could not seal secret. Please try again.').removeClass('hidden');
                     $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('Send My Reply');
+                } finally {
+                    window.hideLoader();
                 }
             });
         });
