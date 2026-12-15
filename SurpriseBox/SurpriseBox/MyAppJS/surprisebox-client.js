@@ -109,7 +109,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                     }
                 } catch (e) { /* Offline fallback: kept in IndexedDB */ }
                 syncBoxToFirestore({ boxCode, aesKey });
-                resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/Home/IncomingSurprisesBox?box=${boxCode}#key=${aesKey}` });
+                resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/b/${boxCode}#key=${aesKey}` });
             };
             tx.onerror = () => reject(tx.error);
         });

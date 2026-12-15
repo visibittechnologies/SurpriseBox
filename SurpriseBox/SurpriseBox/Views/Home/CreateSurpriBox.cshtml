@@ -263,8 +263,7 @@
                     if (typeof BroadcastChannel !== 'undefined') {
                         new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
                     }
-                    const senderName = '@(Session["UserName"] ?? "")';
-                    currentShareUrl = senderName ? box.shareUrl.replace('#', '&from=' + encodeURIComponent(senderName) + '#') : box.shareUrl;
+                    currentShareUrl = box.shareUrl;
                     $('#lblShareLink').text(currentShareUrl);
                     // Prevent duplicate box creation on repeated clicks
                     $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed ✓');

@@ -11,7 +11,9 @@ namespace SurpriseBox.Controllers
             bool skipAuth = filterContext.ActionDescriptor.IsDefined(typeof(AllowAnonymousAttribute), inherit: true)
                          || filterContext.ActionDescriptor.ControllerDescriptor.IsDefined(typeof(AllowAnonymousAttribute), inherit: true);
 
-            if (!skipAuth && !Helpers.RestoreSessionIfNeeded())
+            bool isBot = filterContext.ActionDescriptor.ActionName == "IncomingSurprisesBox" && System.Text.RegularExpressions.Regex.IsMatch(filterContext.HttpContext.Request.UserAgent ?? "", "WhatsApp|facebookexternalhit|Instagram|Twitterbot|TelegramBot|LinkedInBot", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            if (!skipAuth && !isBot && !Helpers.RestoreSessionIfNeeded())
             {
                 var rawUrl = filterContext.HttpContext.Request.RawUrl;
                 filterContext.Result = new RedirectToRouteResult(

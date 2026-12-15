@@ -1,5 +1,7 @@
 @{
     ViewBag.Title = "Claim Your Mystery Box";
+    ViewBag.OgTitle = "Someone sent you a Mystery Box!";
+    ViewBag.OgDescription = "Tap to claim this secret Mystery Box before it expires. Collect 12 boxes to shuffle & reveal!";
 }
 
     <div class="relative w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col gap-md px-md py-md overflow-hidden">
@@ -94,7 +96,7 @@
         // Load live X/12 box status and preserve ?box=...#key=... for AddContribution
         $(document).ready(async function () {
             const params = new URLSearchParams(window.location.search);
-            let boxCode = params.get('box');
+            let boxCode = params.get('box') || (window.location.pathname.match(/\/b\/([^\/?#]+)/i) || [])[1] || '';
             const fromName = params.get('from');
             if (fromName) $('#lblIncomingHeadline').text(fromName + " has sent you a Surprise Box!");
             let hash = window.location.hash || '';
