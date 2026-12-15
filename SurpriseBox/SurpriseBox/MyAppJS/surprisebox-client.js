@@ -295,6 +295,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return null;
     }
 
+    // Firebase Firestore sync: save only boxCode & aesKey for cross-device IndexedDB restore
     function syncBoxToFirestore(box) {
         const fs = getFirestoreDb();
         if (!fs || !box || !box.boxCode || !box.aesKey) return;
@@ -304,6 +305,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         }).catch(() => { });
     }
 
+    // Firebase Firestore sync: pull boxCode & aesKey into local IndexedDB on login/dashboard load
     async function syncFromFirestore() {
         const fs = getFirestoreDb();
         if (!fs) return [];
