@@ -125,15 +125,27 @@
     <link rel="icon" type="image/png" href="~/Content/Home/Image/favicon.png" />
     <link rel="shortcut icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/Content/loader/Loader.css" />
-    <!-- Google Tag Manager & dataLayer initialization -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M5LTVWLF"></script>
+    <!-- Google Tag Manager -->
     <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
+        (function (w, d, s, l, i) {
+            w[l] = w[l] || [];
+            w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+            j.async = true;
+            j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+            f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-PJ8BF9WN');
     </script>
+    <!-- End Google Tag Manager -->
 </head>
 <body class="bg-surface text-on-surface font-body antialiased">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript>
+        <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PJ8BF9WN"
+                height="0" width="0" style="display:none;visibility:hidden"></iframe>
+    </noscript>
+    <!-- End Google Tag Manager (noscript) -->
     @{
         var currentController = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
         bool isHomeController = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase);
