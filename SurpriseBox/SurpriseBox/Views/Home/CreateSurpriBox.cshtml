@@ -18,20 +18,20 @@
 
             <!-- Horizontal Pill Tabs: Text, Image, Video, Audio, Link -->
             <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex flex-col gap-lg anim-pop" style="animation-delay: 60ms;">
-                <div role="tablist" aria-label="Surprise content type" class="flex items-center gap-sm overflow-x-auto pb-xs">
-                    <button role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text" tabindex="0" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-primary text-on-primary shrink-0 shadow-[0_4px_12px_rgba(79,70,229,0.22)] transition-transform active:scale-95">
+                <div role="tablist" aria-label="Surprise content type" class="grid grid-cols-4 gap-1.5">
+                    <button role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text" tabindex="0" class="inline-flex items-center justify-center gap-1 px-2 py-sm rounded-full bg-primary text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.22)] transition-transform active:scale-95">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
                         <span data-design-text-token="label-md" class="font-label text-label-md">Text</span>
                     </button>
-                    <button role="tab" id="tab-image" aria-selected="false" aria-controls="panel-image" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-coral-soft text-on-coral-soft border border-warm-coral/20 shrink-0 transition-transform hover:scale-[1.03]">
+                    <button role="tab" id="tab-image" aria-selected="false" aria-controls="panel-image" tabindex="-1" class="inline-flex items-center justify-center gap-1 px-2 py-sm rounded-full bg-coral-soft text-on-coral-soft border border-warm-coral/20 transition-transform hover:scale-[1.03]">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">image</span>
                         <span data-design-text-token="label-md" class="font-label text-label-md">Image</span>
                     </button>
-                    <button role="tab" id="tab-audio" aria-selected="false" aria-controls="panel-audio" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-amber-soft text-on-amber-soft border border-amber-gold/25 shrink-0 transition-transform hover:scale-[1.03]">
+                    <button role="tab" id="tab-audio" aria-selected="false" aria-controls="panel-audio" tabindex="-1" class="inline-flex items-center justify-center gap-1 px-2 py-sm rounded-full bg-amber-soft text-on-amber-soft border border-amber-gold/25 transition-transform hover:scale-[1.03]">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">mic</span>
                         <span data-design-text-token="label-md" class="font-label text-label-md">Audio</span>
                     </button>
-                    <button role="tab" id="tab-link" aria-selected="false" aria-controls="panel-link" tabindex="-1" class="inline-flex items-center gap-xs px-lg py-sm rounded-full bg-sky-soft text-on-sky-soft border border-sky-blue/20 shrink-0 transition-transform hover:scale-[1.03]">
+                    <button role="tab" id="tab-link" aria-selected="false" aria-controls="panel-link" tabindex="-1" class="inline-flex items-center justify-center gap-1 px-2 py-sm rounded-full bg-sky-soft text-on-sky-soft border border-sky-blue/20 transition-transform hover:scale-[1.03]">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">link</span>
                         <span data-design-text-token="label-md" class="font-label text-label-md">Link</span>
                     </button>
