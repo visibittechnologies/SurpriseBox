@@ -57,5 +57,15 @@ BEGIN
         SELECT 'OK' AS result_code;
         RETURN;
     END
+
+    -- Get creator's FCM token by box_code for background push
+    IF (@flag = 'GET_TOKEN_BY_BOX')
+    BEGIN
+        SELECT TOP 1 u.fcm_token
+        FROM dbo.tbl_boxes b
+        INNER JOIN dbo.tbl_user u ON b.creator_anon_hash = u.anon_hash
+        WHERE b.box_code = @box_code AND u.fcm_token IS NOT NULL;
+        RETURN;
+    END
 END
 GO

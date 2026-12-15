@@ -112,8 +112,11 @@ namespace SurpriseBox.Controllers
                 var count = Convert.ToInt32(dt.Rows[0]["participant_count"]);
                 var status = dt.Rows[0]["status"].ToString();
 
-                // Broadcast live X/12 progress or 12/12 unlock via SignalR
+                // Broadcast live X/12 progress or 12/12 unlock via SignalR and send background FCM push
                 SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
+                var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
+                if (!string.IsNullOrEmpty(fcmToken))
+                    System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "New Secret Added!", "A friend added a secret to " + boxCode + "."));
                 var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                 hub.Clients.Group(boxCode).boxProgressUpdated(boxCode, count);
                 hub.Clients.Group(boxCode).notificationReceived(boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
@@ -328,6 +331,9 @@ namespace SurpriseBox.Controllers
                 if (resultCode == "OK")
                 {
                     SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");
+                    var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
+                    if (!string.IsNullOrEmpty(fcmToken))
+                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "Box Claimed!", "Someone claimed your box " + boxCode + "."));
                     var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                     hub.Clients.Group(boxCode).boxClaimed(boxCode);
                     hub.Clients.Group(boxCode).notificationReceived(boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");

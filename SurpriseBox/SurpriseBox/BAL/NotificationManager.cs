@@ -53,5 +53,17 @@ namespace SurpriseBox.BAL
             };
             return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
         }
+
+        // Get box creator's FCM token for background push
+        public static string GetCreatorFcmTokenByBox(string boxCode)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", "GET_TOKEN_BY_BOX"),
+                new SqlParameter("@box_code", boxCode ?? "")
+            };
+            var dt = MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
+            return (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["fcm_token"].ToString() : "";
+        }
     }
 }
