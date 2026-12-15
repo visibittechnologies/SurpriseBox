@@ -4,10 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewBag.Title - Mystery Box</title>
-    <meta property="og:title" content="@(ViewBag.OgTitle ?? "Mystery Box — Send a mystery. Unlock 12 surprises.")" />
-    <meta property="og:description" content="@(ViewBag.OgDescription ?? "Someone sent you an encrypted Mystery Box! Claim it and send your secret reply.")" />
-    <meta property="og:image" content="@((Request.Url != null ? Request.Url.GetLeftPart(UriPartial.Authority) : "") + Url.Content("~/Content/images/mystery-box-thumb.png"))" />
-    <meta name="twitter:card" content="summary_large_image" />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
         /** @@type {import('tailwindcss').Config} */
