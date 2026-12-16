@@ -127,7 +127,7 @@
             for (let i = 0; i < 12; i++) {
                 if (i < count) {
                     const cls = colors[i % colors.length];
-                    slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><span class="material-symbols-outlined text-[24px]">redeem</span><span class="font-label text-label-sm">Surprise ' + (i + 1) + '</span></div>';
+                    slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="Mystery Box" class="w-8 h-8 object-contain" /><span class="font-label text-label-sm">Surprise ' + (i + 1) + '</span></div>';
                 } else {
                     slotsHtml += '<button type="button" onclick="window.location.href=\'@Url.Action("CreateSurpriBox", "Home")\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
                 }
@@ -372,7 +372,7 @@
                     loadNotifications();
                     if ('Notification' in window && Notification.permission === 'granted') {
                         if ('serviceWorker' in navigator) {
-                            navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'SurpriseBox', { body: message || '', icon: '/favicon.ico' }));
+                            navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'SurpriseBox', { body: message || '', icon: '/Content/favicon_io/android-chrome-192x192.png' }));
                         } else {
                             new Notification(title || 'SurpriseBox', { body: message || '' });
                         }
