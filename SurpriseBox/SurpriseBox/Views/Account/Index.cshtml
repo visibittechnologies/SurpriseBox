@@ -12,25 +12,54 @@
             0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
             50% { transform: scale(1.12) rotate(8deg); opacity: 0.9; }
         }
+        @@keyframes driftSlow {
+            0%, 100% { transform: translate(0px, 0px) scale(1); }
+            50% { transform: translate(16px, -14px) scale(1.06); }
+        }
         @@keyframes popIn {
             from { opacity: 0; transform: translateY(10px) scale(0.97); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .anim-float { animation: floatSlow 3.6s ease-in-out infinite; }
         .anim-sparkle { animation: sparklePulse 2.4s ease-in-out infinite; }
+        .anim-drift { animation: driftSlow 9s ease-in-out infinite; }
         .anim-pop { animation: popIn 0.45s cubic-bezier(0.2, 0, 0, 1) both; }
+        .sb-mesh-bg {
+            background:
+                radial-gradient(circle at 8% 10%, rgba(244, 63, 94, 0.16) 0%, transparent 42%),
+                radial-gradient(circle at 92% 14%, rgba(79, 70, 229, 0.16) 0%, transparent 44%),
+                radial-gradient(circle at 14% 84%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 88% 88%, rgba(168, 85, 247, 0.18) 0%, transparent 45%),
+                linear-gradient(145deg, #FDF4FF 0%, #F5F7FF 48%, #FFFBF2 100%);
+        }
         @@media (prefers-reduced-motion: reduce) {
-            .anim-float, .anim-sparkle, .anim-pop { animation: none !important; }
+            .anim-float, .anim-sparkle, .anim-drift, .anim-pop { animation: none !important; }
         }
     </style>
 }
 
-<div class="relative min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col justify-center gap-10 px-xl py-lg overflow-hidden" data-stitch-vh="min-h-[100dvh]===min-h-screen">
+<div class="relative min-h-[100dvh] w-full sb-mesh-bg flex flex-col items-center justify-center overflow-hidden" data-stitch-vh="min-h-[100dvh]===min-h-screen">
 
-    <!-- Soft Ambient Color Halos -->
-    <div class="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-coral-soft opacity-70 blur-2xl" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute top-24 -right-12 w-48 h-48 rounded-full bg-primary-soft opacity-70 blur-2xl" aria-hidden="true"></div>
-    <div class="pointer-events-none absolute bottom-44 -left-10 w-40 h-40 rounded-full bg-amber-soft opacity-60 blur-2xl" aria-hidden="true"></div>
+    <!-- Full-Page Animated Ambient Gradient Halos & Floating Accents -->
+    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-coral-soft/75 blur-3xl anim-drift" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -top-16 -right-24 w-96 h-96 rounded-full bg-primary-soft/80 blur-3xl anim-drift" style="animation-delay: 2s;" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-16 w-96 h-96 rounded-full bg-amber-soft/70 blur-3xl anim-drift" style="animation-delay: 4s;" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -bottom-20 -right-20 w-96 h-96 rounded-full bg-orchid-soft/75 blur-3xl anim-drift" style="animation-delay: 6s;" aria-hidden="true"></div>
+
+    <span class="pointer-events-none absolute top-[18%] left-[10%] text-orchid-purple/20 anim-float" aria-hidden="true">
+        <span class="material-symbols-outlined text-[34px]">redeem</span>
+    </span>
+    <span class="pointer-events-none absolute top-[24%] right-[11%] text-primary/20 anim-float" style="animation-delay: 1.4s;" aria-hidden="true">
+        <span class="material-symbols-outlined text-[30px]">redeem</span>
+    </span>
+    <span class="pointer-events-none absolute bottom-[22%] left-[14%] text-amber-gold/40 anim-sparkle" aria-hidden="true">
+        <span class="material-symbols-outlined text-[24px]">auto_awesome</span>
+    </span>
+    <span class="pointer-events-none absolute top-[14%] right-[18%] text-primary/30 anim-sparkle" style="animation-delay: 1s;" aria-hidden="true">
+        <span class="material-symbols-outlined text-[20px]">spark</span>
+    </span>
+
+    <div class="relative z-10 w-full max-w-[430px] mx-auto flex flex-col justify-center gap-8 px-xl py-lg">
 
     <!-- Top Brand Header -->
     <header class="relative z-10 flex items-center justify-center pt-xs anim-pop">
@@ -61,31 +90,28 @@
             </span>
         </div>
 
-        <!-- Headline & Subcopy -->
+        <!-- Headline -->
         <div class="flex flex-col items-center gap-md max-w-[300px] anim-pop" style="animation-delay: 80ms;">
             <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface text-balance">
                 Send a mystery. Unlock 12 surprises.
             </h1>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
-                Trade anonymous notes, photos, and voice memos with friends. Collect 12 boxes to shuffle and reveal them all.
+        </div>
+
+        <!-- About Mystery Box -->
+        <div class="w-full max-w-[340px] rounded-xl bg-surface-card/90 backdrop-blur-sm border border-outline-subtle px-lg py-md text-left shadow-[0_6px_20px_rgba(79,70,229,0.06)] anim-pop" style="animation-delay: 140ms;">
+            <p class="font-label text-label-sm text-primary mb-xs">What is Mystery Box?</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-pretty">
+                Mystery Box lets you send and receive encrypted anonymous notes, photos, voice memos, and links with friends. Once you collect 12 boxes in your vault, everything shuffles and unlocks together for a one-time surprise reveal &mdash; keeping your identity completely private.
             </p>
         </div>
 
         <!-- Colorful Multi-Dot Vault Preview Pill -->
-        <div class="inline-flex items-center gap-sm px-lg py-sm rounded-full bg-surface-card border border-outline-subtle shadow-[0_4px_14px_rgba(17,24,39,0.05)] anim-pop" style="animation-delay: 140ms;">
+        <div class="inline-flex items-center gap-sm px-lg py-sm rounded-full bg-surface-card border border-outline-subtle shadow-[0_4px_14px_rgba(17,24,39,0.05)] anim-pop" style="animation-delay: 170ms;">
             <span class="w-2.5 h-2.5 rounded-full bg-warm-coral"></span>
             <span class="w-2.5 h-2.5 rounded-full bg-amber-gold"></span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">100% Anonymous Vault</span>
             <span class="w-2.5 h-2.5 rounded-full bg-mint-teal"></span>
             <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
-        </div>
-
-        <!-- About Mystery Box -->
-        <div class="max-w-[320px] rounded-xl bg-surface-card/90 border border-outline-subtle px-lg py-md text-left shadow-sm anim-pop" style="animation-delay: 170ms;">
-            <p class="font-label text-label-sm text-primary mb-xs">What is Mystery Box?</p>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted text-pretty">
-                Mystery Box lets you send and receive encrypted anonymous notes, photos, voice memos, and links with friends. Once you collect 12 boxes in your vault, everything shuffles and unlocks together for a one-time surprise reveal — keeping your identity completely private.
-            </p>
         </div>
     </main>
 
@@ -110,6 +136,7 @@
             Your name, email, and mobile number will be auto-filled securely.
         </p>
     </footer>
+    </div>
 
 </div>
 
@@ -118,9 +145,11 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script>
         function handleGoogleCredentialResponse(response) {
+            if (window.showLoader) window.showLoader();
             $.post('@Url.Action("GoogleLogin", "Account")', { credential: response.credential })
                 .done(function (res) {
                     if (res && res.success) {
+                        if (window.showLoader) window.showLoader();
                         var urlParams = new URLSearchParams(window.location.search);
                         var returnUrl = urlParams.get('returnUrl');
                         var pending = sessionStorage.getItem('sb_pending_redirect');
@@ -134,10 +163,12 @@
                             window.location.href = res.redirectUrl;
                         }
                     } else {
+                        if (window.hideLoader) window.hideLoader();
                         alert(res.message || 'Google login failed.');
                     }
                 })
                 .fail(function () {
+                    if (window.hideLoader) window.hideLoader();
                     alert('Server error during Google login.');
                 });
         }

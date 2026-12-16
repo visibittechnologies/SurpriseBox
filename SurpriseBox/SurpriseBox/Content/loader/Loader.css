@@ -6,23 +6,22 @@
     background: rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(3px);
     z-index: 9999999;
-    /* this makes loader center, safe */
-    display: none;
     align-items: center;
     justify-content: center;
 }
 
 /* Loader Box */
 #loading-div {
-    background: #ffffff;
-    padding: 28px 40px;
-    border-radius: 14px;
-    box-shadow: 0px 6px 28px rgba(0, 0, 0, 0.20);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
 }
+
 
 /* Mystery Box Loader Container */
 .mystery-loader-wrap {

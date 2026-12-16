@@ -163,6 +163,7 @@
                 mobileNumber: mobileNumber
             }).done(function (res) {
                 if (res && res.success) {
+                    window.showLoader('Please wait...');
                     window.location.href = res.redirectUrl;
                 } else {
                     alert(res.message || 'Could not save profile.');
