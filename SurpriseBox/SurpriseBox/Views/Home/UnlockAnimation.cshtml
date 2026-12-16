@@ -340,14 +340,12 @@
                             const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
                             const st = await stRes.json();
                             if (st && st.success && Array.isArray(st.items)) {
-                                for (const it of st.items) {
-                                    try {
-                                        const obj = JSON.parse(await SurpriseBoxClient.decryptPayload(k, it.encryptedRef, it.iv));
-                                        obj._boxCode = bx.boxCode;
-                                        obj._aesKey = k;
-                                        allItems.push(obj);
-                                    } catch (e) { }
-                                }
+                                const decryptedBoxItems = await SurpriseBoxClient.decryptServerBoxItems(k, st.items);
+                                decryptedBoxItems.forEach(obj => {
+                                    obj._boxCode = bx.boxCode;
+                                    obj._aesKey = k;
+                                    allItems.push(obj);
+                                });
                             }
                         } catch (e) { }
                     }));
@@ -369,30 +367,18 @@
                             _aesKey: item._aesKey
                         }));
                         renderCard(0);
-                        // Decrypt Google Drive media (image, audio) in parallel with per-card refresh
+                        // Decrypt Google Drive media (image, video, audio) in parallel with per-card refresh
                         await Promise.all(inboxBoxes.map(async (bx) => {
                             const k = keyMap[bx.boxCode];
                             if (!k) return;
                             try {
-                                const bRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(bx.boxCode));
-                                const bData = await bRes.json();
-                                if (bData.success && bData.blobs) {
-                                    await Promise.all(bData.blobs.map(async (b) => {
-                                        const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && x._boxCode === bx.boxCode && (!b.fileName || x.note.startsWith(b.fileName)));
-                                        if (!card) return;
-                                        try {
-                                            card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
-                                        } catch (err) {
-                                            card.mediaError = true;
-                                        }
-                                        if (cards[idx] === card) renderCard(idx);
-                                    }));
-                                }
+                                await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(bx.boxCode, k, cards, (updatedCard) => {
+                                    if (cards[idx] === updatedCard) renderCard(idx);
+                                });
                             } catch (e) { }
                         }));
                         for (const bx of inboxBoxes) {
-                            fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: bx.boxCode }) }).catch(() => { });
-                            if (SurpriseBoxClient.purgeBoxData) SurpriseBoxClient.purgeBoxData(bx.boxCode).catch(() => { });
+                            SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(bx.boxCode).catch(() => { });
                         }
                     } else {
                         cards = [{ title: 'No Decryptable Surprises', note: 'Local #keys were cleared or boxes are still locked.', duration: '0:00', showPhoto: false, showAudio: false }];
@@ -434,12 +420,7 @@
                         return;
                     }
                     if (data.items && data.items.length > 0) {
-                        for (const item of data.items) {
-                            try {
-                                const json = await SurpriseBoxClient.decryptPayload(aesKey, item.encryptedRef, item.iv);
-                                decrypted.push(JSON.parse(json));
-                            } catch (e) { /* Skip unreadable item */ }
-                        }
+                        decrypted = await SurpriseBoxClient.decryptServerBoxItems(aesKey, data.items);
                     }
                 }
             } catch (e) { /* Fallback to IndexedDB */ }
@@ -462,29 +443,13 @@
 
                 // Fetch and decrypt Google Drive media blobs for image/video/audio cards
                 try {
-                    const blobRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(boxCode));
-                    const blobData = await blobRes.json();
-                    if (blobData.success && blobData.blobs) {
-                        for (const b of blobData.blobs) {
-                            const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && (!b.fileName || x.note.startsWith(b.fileName)));
-                            if (card) {
-                                try {
-                                    card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, aesKey, b.iv, b.mimeType);
-                                } catch (err) { card.mediaError = true; }
-                            }
-                        }
-                        renderCard(idx);
-                    }
+                    await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(boxCode, aesKey, cards);
+                    renderCard(idx);
                 } catch (e) { }
 
                 // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)
                 try {
-                    await fetch('/Home/MarkBoxViewed', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ boxCode: boxCode })
-                    });
-                    if (SurpriseBoxClient.purgeBoxData) await SurpriseBoxClient.purgeBoxData(boxCode);
+                    await SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(boxCode);
                 } catch (e) { }
             } else {
                 cards = [{ title: 'Vault Locked', note: 'Collect all 12 surprises or check your secret #key link.', duration: '0:00', showPhoto: false, showAudio: false }];

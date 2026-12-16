@@ -6,7 +6,7 @@ using SurpriseBox.Services;
 
 namespace SurpriseBox.Controllers
 {
-    public class GoogleDriveController : Controller
+    public class GoogleDriveController : BaseController
     {
         private readonly GoogleDriveService _driveService = new GoogleDriveService();
 
@@ -24,6 +24,9 @@ namespace SurpriseBox.Controllers
         {
             if (!string.IsNullOrEmpty(error)) return Content("Google Authorization Error: " + error);
             if (string.IsNullOrWhiteSpace(code)) return Content("Google authorization code was not received.");
+            var expectedState = Session["GoogleOAuthState"] as string;
+            if (string.IsNullOrEmpty(expectedState) || !string.Equals(expectedState, state, StringComparison.Ordinal))
+                return Content("Invalid OAuth state.");
 
             string redirectUri = ConfigurationManager.AppSettings["GoogleDriveRedirectUri"];
             string userId = ConfigurationManager.AppSettings["GoogleDriveUserId"] ?? "surprisebox";

@@ -272,10 +272,7 @@
 
             // Copy encrypted share link to clipboard
             $('#btnCopyShareLink').on('click', async function () {
-                if (!currentShareUrl) return;
-                await navigator.clipboard.writeText(currentShareUrl);
-                $('#lblCopyBtn').text('Copied!');
-                setTimeout(() => { $('#lblCopyBtn').text('Copy Link'); }, 2000);
+                await SurpriseBoxClient.copyTextToClipboardWithFeedback(currentShareUrl, '#lblCopyBtn', 'Copied!', 'Copy Link', 2000);
             });
 
             // Share encrypted link on WhatsApp

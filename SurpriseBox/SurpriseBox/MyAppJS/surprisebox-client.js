@@ -108,7 +108,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                     });
                 } catch (e) { /* Offline fallback: kept in IndexedDB */ }
                 syncBoxToFirestore({ boxCode, aesKey });
-                resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/Home/IncomingSurprisesBox?box=${boxCode}#key=${aesKey}` });
+                resolve({ boxCode, aesKey, shareUrl: buildBoxShareUrl(boxCode, aesKey) });
             };
             tx.onerror = () => reject(tx.error);
         });
@@ -354,6 +354,69 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return URL.createObjectURL(new Blob([plainBuffer], { type: mimeType || "application/octet-stream" }));
     }
 
+    // Build shareable IncomingSurprisesBox invite URL with #key= fragment
+    function buildBoxShareUrl(boxCode, aesKey) {
+        const keyPart = aesKey ? ('#key=' + encodeURIComponent(aesKey)) : '';
+        return window.location.origin + '/Home/IncomingSurprisesBox?box=' + encodeURIComponent(boxCode) + keyPart;
+    }
+
+    // Copy text to clipboard and optionally show temporary feedback on a label element
+    async function copyTextToClipboardWithFeedback(textToCopy, feedbackElement, temporaryLabel, originalLabel, resetDelayMs) {
+        if (!textToCopy) return;
+        await navigator.clipboard.writeText(textToCopy);
+        if (feedbackElement && temporaryLabel) {
+            $(feedbackElement).text(temporaryLabel);
+            setTimeout(() => $(feedbackElement).text(originalLabel), resetDelayMs || 2000);
+        }
+    }
+
+    // Decrypt an array of server-returned encrypted items using the box AES key
+    async function decryptServerBoxItems(aesKey, encryptedServerItems) {
+        const decryptedItems = [];
+        if (!aesKey || !Array.isArray(encryptedServerItems)) return decryptedItems;
+        for (const encryptedItem of encryptedServerItems) {
+            try {
+                const decryptedJson = await decryptPayload(aesKey, encryptedItem.encryptedRef, encryptedItem.iv);
+                decryptedItems.push(JSON.parse(decryptedJson));
+            } catch (e) { /* Skip unreadable item */ }
+        }
+        return decryptedItems;
+    }
+
+    // Fetch encrypted Google Drive media blobs for a box, decrypt them, and attach URLs to matching cards
+    async function fetchAndDecryptBoxMediaBlobs(boxCode, aesKey, targetCards, onCardMediaReady) {
+        if (!boxCode || !aesKey || !Array.isArray(targetCards)) return;
+        const blobResponse = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(boxCode));
+        const blobData = await blobResponse.json();
+        if (!blobData || !blobData.success || !Array.isArray(blobData.blobs)) return;
+
+        await Promise.all(blobData.blobs.map(async (blobItem) => {
+            const matchingCard = targetCards.find(card =>
+                (card.showPhoto || card.showVideo || card.showAudio) &&
+                (!card._boxCode || card._boxCode === boxCode) &&
+                (!blobItem.fileName || card.note.startsWith(blobItem.fileName))
+            );
+            if (!matchingCard) return;
+            try {
+                matchingCard.mediaUrl = await downloadAndDecryptMedia(blobItem.driveFileId, aesKey, blobItem.iv, blobItem.mimeType);
+            } catch (err) {
+                matchingCard.mediaError = true;
+            }
+            if (typeof onCardMediaReady === 'function') onCardMediaReady(matchingCard);
+        }));
+    }
+
+    // Mark a box as viewed once on the server and purge its local AES key & items from IndexedDB
+    async function markBoxAsViewedAndPurgeLocalData(boxCode) {
+        if (!boxCode) return;
+        await fetch('/Home/MarkBoxViewed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ boxCode: boxCode })
+        });
+        await purgeBoxData(boxCode);
+    }
+
     return {
         sha256Hash,
         createBox,
@@ -366,6 +429,11 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         encryptPayload,
         decryptPayload,
         uploadEncryptedMedia,
-        downloadAndDecryptMedia
+        downloadAndDecryptMedia,
+        buildBoxShareUrl,
+        copyTextToClipboardWithFeedback,
+        decryptServerBoxItems,
+        fetchAndDecryptBoxMediaBlobs,
+        markBoxAsViewedAndPurgeLocalData
     };
 })();

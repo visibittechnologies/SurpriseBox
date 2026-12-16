@@ -55,6 +55,12 @@ namespace SurpriseBox.Controllers
         }
 
         #region SurpriseBox API Endpoints (BAL -> proc_box_manager + SignalR)
+        // Shared guard to enforce max encrypted payload length on CreateBox and JoinBox
+        private bool IsEncryptedPayloadExceedingLimit(string encryptedRef)
+        {
+            return !string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048;
+        }
+
         // Create a new 12-slot SurpriseBox with Slot 1
         [HttpPost]
         public ActionResult CreateBox(string boxCode, string itemType, string encryptedRef, string iv)
@@ -62,7 +68,7 @@ namespace SurpriseBox.Controllers
             try
             {
                 // Enforce max encrypted payload length
-                if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
+                if (IsEncryptedPayloadExceedingLimit(encryptedRef))
                     return Json(new { success = false, message = "Message exceeds maximum allowed length." });
 
                 // Read anonymous user hash from Session
@@ -85,7 +91,7 @@ namespace SurpriseBox.Controllers
             try
             {
                 // Enforce max encrypted payload length
-                if (!string.IsNullOrEmpty(encryptedRef) && encryptedRef.Length > 2048)
+                if (IsEncryptedPayloadExceedingLimit(encryptedRef))
                     return Json(new { success = false, message = "Message exceeds maximum allowed length." });
 
                 // Read anonymous user hash from Session

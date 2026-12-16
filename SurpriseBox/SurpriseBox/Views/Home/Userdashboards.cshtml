@@ -280,11 +280,14 @@
 
             window.copyLatestInviteLink = async function () {
                 if (!activeBox) return;
-                const keyPart = activeBox.aesKey ? ('#key=' + encodeURIComponent(activeBox.aesKey)) : '';
-                const url = window.location.origin + '/Home/IncomingSurprisesBox?box=' + encodeURIComponent(activeBox.boxCode) + keyPart;
-                await navigator.clipboard.writeText(url);
-                $('#lblVaultSlotsCount').text('Invite link copied!');
-                setTimeout(() => $('#lblVaultSlotsCount').text(activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open'), 2000);
+                const url = SurpriseBoxClient.buildBoxShareUrl(activeBox.boxCode, activeBox.aesKey);
+                await SurpriseBoxClient.copyTextToClipboardWithFeedback(
+                    url,
+                    '#lblVaultSlotsCount',
+                    'Invite link copied!',
+                    activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open',
+                    2000
+                );
             };
 
             // Wire Reply to Pending modal sheet with live locked boxes
@@ -301,8 +304,7 @@
                 }
                 let html = '';
                 pending.forEach((b, i) => {
-                    const keyPart = b.aesKey ? ('#key=' + encodeURIComponent(b.aesKey)) : '';
-                    const openUrl = '@Url.Action("IncomingSurprisesBox", "Home")?box=' + encodeURIComponent(b.boxCode) + keyPart;
+                    const openUrl = SurpriseBoxClient.buildBoxShareUrl(b.boxCode, b.aesKey);
                     html += '<div class="rounded-lg bg-surface p-md border border-outline-subtle flex flex-col gap-sm">' +
                         '<div class="flex items-center justify-between">' +
                         '<span class="font-mono text-mono-sm text-on-surface font-semibold">' + b.boxCode + '</span>' +
@@ -329,11 +331,8 @@
                 const idx = parseInt($(this).attr('data-copy-idx'), 10);
                 const b = pending[idx];
                 if (!b) return;
-                const keyPart = b.aesKey ? ('#key=' + encodeURIComponent(b.aesKey)) : '';
-                const url = window.location.origin + '/Home/IncomingSurprisesBox?box=' + encodeURIComponent(b.boxCode) + keyPart;
-                await navigator.clipboard.writeText(url);
-                $(this).text('Copied!');
-                setTimeout(() => $(this).text('Copy Invite Link'), 1800);
+                const url = SurpriseBoxClient.buildBoxShareUrl(b.boxCode, b.aesKey);
+                await SurpriseBoxClient.copyTextToClipboardWithFeedback(url, this, 'Copied!', 'Copy Invite Link', 1800);
             });
 
             // Real-time SignalR listener for live X/12 updates and 12/12 unlock

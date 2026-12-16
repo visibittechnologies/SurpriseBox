@@ -1,0 +1,13 @@
+[1mdiff --git a/SurpriseBox/SurpriseBox/Web.config b/SurpriseBox/SurpriseBox/Web.config[m
+[1mindex 88a677d..15ddb9c 100644[m
+[1m--- a/SurpriseBox/SurpriseBox/Web.config[m
+[1m+++ b/SurpriseBox/SurpriseBox/Web.config[m
+[36m@@ -24,7 +24,7 @@[m
+     <add key="Firebase:MessagingSenderId" value="373341779175" />[m
+     <add key="Firebase:AppId" value="1:373341779175:web:dc60a57e51092b86d35e42" />[m
+     <add key="Firebase:VapidKey" value="BK4JNTGag5kAvWsMuaCqKdhSoIYkIcrX_18B6ger0UlD1wvJQqRqfqUHTbxBsYJOkkINDYtVxtVtHEKrxOZESP0" />[m
+[31m-    <add key="Firebase:ServiceAccountKeyPath" value="~/App_Data/globalpdaireps-183d391a703b.json" />[m
+[32m+[m[32m    <add key="Firebase:ServiceAccountKeyPath" value="~/App_Data/mysteryboxesme-866d1-firebase-adminsdk-fbsvc-39eccd8d98.json" />[m
+   </appSettings>[m
+   <connectionStrings>[m
+     <add name="Surprise_box" connectionString="Data Source=GLOBALPDA\SQLEXPRESS;Initial Catalog=SurpriseBox;Integrated Security=True;MultipleActiveResultSets=True" providerName="System.Data.SqlClient" />[m
