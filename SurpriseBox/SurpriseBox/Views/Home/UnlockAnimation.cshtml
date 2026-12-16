@@ -326,10 +326,16 @@
                     (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
                     const inboxBoxes = (srv && srv.boxes ? srv.boxes : []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied))).slice(0, 12);
 
-                    // Restore missing aesKeys from Firestore so all 12 boxes decrypt (not just 10)
+                    // Restore missing aesKeys from Firestore (user boxes + sharedBoxes) so all 12 boxes decrypt
                     if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.syncFromFirestore) {
                         const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
                         (synced || []).forEach(b => { if (b && b.boxCode && b.aesKey && !keyMap[b.boxCode]) keyMap[b.boxCode] = b.aesKey; });
+                    }
+                    if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.getSharedBoxKey) {
+                        await Promise.all(inboxBoxes.filter(bx => !keyMap[bx.boxCode]).map(async (bx) => {
+                            const sk = await SurpriseBoxClient.getSharedBoxKey(bx.boxCode).catch(() => null);
+                            if (sk) keyMap[bx.boxCode] = sk;
+                        }));
                     }
 
                     let allItems = [];
@@ -356,7 +362,7 @@
                     }
                     if (allItems.length > 0) {
                         cards = allItems.map((item, i) => ({
-                            title: (item.itemType || 'text').toUpperCase() + ' Surprise #' + (i + 1),
+                            title: (item.itemType || 'text').toUpperCase() + ' Mystery ' + (i + 1),
                             note: item.content || '',
                             duration: '0:18',
                             showPhoto: item.itemType === 'image',
@@ -377,6 +383,9 @@
                                 });
                             } catch (e) { }
                         }));
+                        // Never leave any image/video card stuck on "Decrypting..." if blob was missing
+                        cards.forEach(c => { if ((c.showPhoto || c.showVideo) && !c.mediaUrl) c.mediaError = true; });
+                        renderCard(idx);
                         for (const bx of inboxBoxes) {
                             SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(bx.boxCode).catch(() => { });
                         }
@@ -431,7 +440,7 @@
 
             if (decrypted && decrypted.length > 0) {
                 cards = decrypted.map((item, i) => ({
-                    title: (item.itemType || 'text').toUpperCase() + ' Surprise #' + (i + 1),
+                    title: (item.itemType || 'text').toUpperCase() + ' Mystery ' + (i + 1),
                     note: item.content || '',
                     duration: '0:18',
                     showPhoto: item.itemType === 'image',
@@ -444,8 +453,9 @@
                 // Fetch and decrypt Google Drive media blobs for image/video/audio cards
                 try {
                     await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(boxCode, aesKey, cards);
-                    renderCard(idx);
                 } catch (e) { }
+                cards.forEach(c => { if ((c.showPhoto || c.showVideo) && !c.mediaUrl) c.mediaError = true; });
+                renderCard(idx);
 
                 // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)
                 try {

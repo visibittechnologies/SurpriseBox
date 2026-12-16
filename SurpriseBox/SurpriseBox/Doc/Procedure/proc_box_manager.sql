@@ -133,13 +133,14 @@ BEGIN
         SET status = 'EXPIRED'
         WHERE box_code = @box_code AND status <> 'EXPIRED' AND expires_at < GETDATE();
 
-        -- Check if current user contributed or already viewed this box
-        DECLARE @has_contributed BIT = 0, @has_viewed BIT = 0;
+        -- Check if current user contributed, viewed, or is QUEUED for this box
+        DECLARE @has_contributed BIT = 0, @has_viewed BIT = 0, @viewer_state VARCHAR(20) = 'ACTIVE';
         IF (@anon_hash IS NOT NULL AND LEN(@anon_hash) > 0)
         BEGIN
             SELECT TOP 1
                 @has_contributed = 1,
-                @has_viewed = ISNULL(p.has_viewed, 0)
+                @has_viewed = ISNULL(p.has_viewed, 0),
+                @viewer_state = ISNULL(p.inbox_state, 'ACTIVE')
             FROM [dbo].[tbl_box_participants] p
             INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
             WHERE b.box_code = @box_code AND p.anon_hash = @anon_hash;
@@ -149,11 +150,11 @@ BEGIN
         FROM [dbo].[tbl_boxes]
         WHERE box_code = @box_code;
 
-        -- Return shuffled friend items only (excludes own item and QUEUED boxes)
+        -- Return shuffled friend items only (excludes own item, un-replied claimed rows, and if viewer's own state is QUEUED)
         SELECT p.item_type, p.encrypted_ref, p.iv
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-        WHERE b.box_code = @box_code AND (b.status = 'UNLOCKED' OR @has_contributed = 1) AND @has_viewed = 0 AND p.anon_hash <> @anon_hash AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE'
+        WHERE b.box_code = @box_code AND (b.status = 'UNLOCKED' OR @has_contributed = 1) AND @has_viewed = 0 AND @viewer_state = 'ACTIVE' AND p.anon_hash <> @anon_hash AND p.item_type <> 'claimed'
         ORDER BY NEWID();
         RETURN;
     END
