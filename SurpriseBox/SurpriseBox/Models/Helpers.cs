@@ -1,12 +1,17 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
+using System.Web.Security;
+using Newtonsoft.Json;
 
 namespace SurpriseBox.Models
 {
     public static class Helpers
     {
         private const string AuthCookieName = "SurpriseBoxAuth";
+        private const string AuthCookiePurpose = "SurpriseBoxAuthCookie";
 
         public static void SetUserSession(string anonSeed, string name, string email, string picture)
         {
@@ -18,15 +23,20 @@ namespace SurpriseBox.Models
             ctx.Session["UserEmail"] = email;
             ctx.Session["UserPicture"] = picture;
 
-            var cookie = new HttpCookie(AuthCookieName)
+            var payloadJson = JsonConvert.SerializeObject(new Dictionary<string, string>
+            {
+                ["AnonSeed"] = anonSeed ?? "",
+                ["UserName"] = name ?? "",
+                ["UserEmail"] = email ?? "",
+                ["UserPicture"] = picture ?? ""
+            });
+            var protectedBytes = MachineKey.Protect(Encoding.UTF8.GetBytes(payloadJson), AuthCookiePurpose);
+
+            var cookie = new HttpCookie(AuthCookieName, Convert.ToBase64String(protectedBytes))
             {
                 HttpOnly = true,
                 Expires = DateTime.Now.AddDays(30)
             };
-            cookie.Values["AnonSeed"] = anonSeed ?? "";
-            cookie.Values["UserName"] = name ?? "";
-            cookie.Values["UserEmail"] = email ?? "";
-            cookie.Values["UserPicture"] = picture ?? "";
             ctx.Response.Cookies.Add(cookie);
         }
 
@@ -39,14 +49,29 @@ namespace SurpriseBox.Models
                 return true;
 
             var cookie = ctx.Request.Cookies[AuthCookieName];
-            if (cookie == null || string.IsNullOrEmpty(cookie.Values["UserEmail"]))
+            if (cookie == null || string.IsNullOrEmpty(cookie.Value))
                 return false;
 
-            ctx.Session["AnonSeed"] = cookie.Values["AnonSeed"];
-            ctx.Session["UserName"] = cookie.Values["UserName"];
-            ctx.Session["UserEmail"] = cookie.Values["UserEmail"];
-            ctx.Session["UserPicture"] = cookie.Values["UserPicture"];
-            return true;
+            try
+            {
+                var unprotectedBytes = MachineKey.Unprotect(Convert.FromBase64String(cookie.Value), AuthCookiePurpose);
+                if (unprotectedBytes == null) return false;
+
+                var data = JsonConvert.DeserializeObject<Dictionary<string, string>>(Encoding.UTF8.GetString(unprotectedBytes));
+                if (data == null || !data.TryGetValue("UserEmail", out var email) || string.IsNullOrEmpty(email)
+                    || !data.TryGetValue("AnonSeed", out var anonSeed) || string.IsNullOrEmpty(anonSeed))
+                    return false;
+
+                ctx.Session["AnonSeed"] = anonSeed;
+                ctx.Session["UserName"] = data.ContainsKey("UserName") ? data["UserName"] : "";
+                ctx.Session["UserEmail"] = email;
+                ctx.Session["UserPicture"] = data.ContainsKey("UserPicture") ? data["UserPicture"] : "";
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static void ClearUserSession()
