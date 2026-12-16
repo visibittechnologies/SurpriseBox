@@ -13,8 +13,8 @@
         </div>
     </header>
 
-    <!-- 5 Format Tabs (matching CreateSurpriBox) -->
-    <section class="grid grid-cols-5 gap-xs p-xs rounded-lg bg-surface-card border border-outline-subtle shadow-sm" role="tablist" aria-label="Secret format">
+    <!-- 4 Format Tabs -->
+    <section class="grid grid-cols-4 gap-xs p-xs rounded-lg bg-surface-card border border-outline-subtle shadow-sm" role="tablist" aria-label="Secret format">
         <button type="button" role="tab" aria-selected="true" onclick="selectTab('text', this)" class="format-tab flex flex-col items-center gap-xs py-sm px-xs rounded-md bg-primary text-on-primary transition-colors">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble</span>
             <span class="font-label text-label-sm">Text</span>
@@ -74,7 +74,7 @@
     <a id="lnkBackDashboard" href="@Url.Action("Userdashboards", "Home")" class="hidden text-center font-label text-label-md text-primary underline">Go to Dashboard</a>
 
     <!-- Submit Button (Reply Compulsory) -->
-    <button id="btnAddSecret" type="button" class="w-full inline-flex items-center justify-center gap-sm px-xl py-lg rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_8px_22px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform font-label text-label-lg">
+    <button id="btnAddSecret" type="button" data-no-loader class="w-full inline-flex items-center justify-center gap-sm px-xl py-lg rounded-lg bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_8px_22px_rgba(79,70,229,0.24)] hover:-translate-y-0.5 active:scale-[0.98] transition-transform font-label text-label-lg">
         <span>Send My Reply</span>
         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
     </button>
