@@ -59,7 +59,7 @@
                     <div class="rounded-md bg-gradient-to-r from-surface via-primary-soft/40 to-coral-soft/40 p-md border border-outline-subtle flex items-center justify-between gap-md">
                         <div class="flex items-center gap-md">
                             <div class="w-10 h-10 rounded-md bg-coral-soft text-warm-coral flex items-center justify-center shrink-0">
-                                <img src="~/Content/Logo/Mysterybox-logo.png" alt="Mystery Box" class="w-7 h-7 object-contain" />
+                                <img src="~/Content/Logo/surprise-2-50kb.png" alt="Mystery Box" class="w-7 h-7 object-contain" />
                             </div>
 
                             <div class="flex flex-col">
@@ -110,7 +110,7 @@
                     <header class="flex items-start justify-between gap-md">
                         <div class="flex items-center gap-md">
                             <div class="w-11 h-11 rounded-md bg-gradient-to-br from-coral-soft to-amber-soft text-warm-coral flex items-center justify-center shrink-0">
-                                <img src="~/Content/Logo/Mysterybox-logo.png" alt="Mystery Box" class="w-8 h-8 object-contain" />
+                                <img src="~/Content/Logo/surprise-2-50kb.png" alt="Mystery Box" class="w-8 h-8 object-contain" />
                             </div>
 
                             <div>
@@ -260,10 +260,10 @@
                         new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });
                     }
                     const senderName = '@(Session["UserName"] ?? "")';
-                    currentShareUrl = senderName ? box.shareUrl.replace('#', '&from=' + encodeURIComponent(senderName) + '#') : box.shareUrl;
+                    currentShareUrl = senderName ? (box.shareUrl + (box.shareUrl.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(senderName)) : box.shareUrl;
                     $('#lblShareLink').text(currentShareUrl);
                     // Prevent duplicate box creation on repeated clicks
-                    $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed ✓');
+                    $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed \u2713');
                     document.getElementById('share-sheet')?.scrollIntoView({ behavior: 'smooth' });
                 } finally {
                     window.hideLoader();

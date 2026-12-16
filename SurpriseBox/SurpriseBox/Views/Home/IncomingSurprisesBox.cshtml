@@ -11,7 +11,7 @@
         <!-- Top Brand Pill -->
         <header class="relative z-10 flex items-center justify-between pt-sm anim-pop">
             <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-card border border-outline-subtle shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
-                <img src="~/Content/Logo/Mysterybox-logo.png" alt="Mystery Box" class="w-5 h-5 object-contain" />
+                <img src="~/Content/Logo/surprise-2-50kb.png" alt="Mystery Box" class="w-5 h-5 object-contain" />
                 <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Mystery Box</span>
             </div>
             <span data-component-id="badge-added" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-amber-soft text-on-amber-soft shadow-sm">
@@ -25,7 +25,7 @@
             <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card p-lg border border-outline-subtle shadow-[0_10px_32px_rgba(79,70,229,0.08)] flex flex-col items-center text-center gap-md">
                 <!-- Floating Mystery Box Icon with Multi-Color Sparkles -->
                 <div class="relative flex items-center justify-center w-24 h-24 rounded-2xl bg-gradient-to-br from-coral-soft via-amber-soft to-orchid-soft text-warm-coral anim-float">
-                    <img src="~/Content/Logo/Mysterybox-logo.png" alt="Mystery Box" class="w-16 h-16 object-contain" />
+                    <img src="~/Content/Logo/surprise-2-50kb.png" alt="Mystery Box" class="w-16 h-16 object-contain" />
                     <span class="absolute -bottom-2 -right-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary border-2 border-surface-card shadow-sm">
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
                     </span>
@@ -94,10 +94,13 @@
         // Load live X/12 box status and preserve ?box=...#key=... for AddContribution
         $(document).ready(async function () {
             const params = new URLSearchParams(window.location.search);
-            let boxCode = params.get('box');
+            let boxCode = params.get('box') || (window.location.pathname.match(/\/b\/([^/?#]+)/i)?.[1] || '');
             const fromName = params.get('from');
             if (fromName) $('#lblIncomingHeadline').text(fromName + " has sent you a Mystery Box!");
             let hash = window.location.hash || '';
+            const sharedKeyPromise = (boxCode && !hash && window.SurpriseBoxClient && SurpriseBoxClient.getSharedBoxKey)
+                ? SurpriseBoxClient.getSharedBoxKey(boxCode)
+                : Promise.resolve(null);
 
             // Fallback when opened directly via bottom nav "Sent" tab without ?box=
             if (!boxCode) {
@@ -124,7 +127,14 @@
             $('#btnClaimOrAdd').attr('href', '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + hash);
 
             try {
-                const res = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode));
+                const [res, sharedKey] = await Promise.all([
+                    fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode)),
+                    sharedKeyPromise
+                ]);
+                if (!hash && sharedKey) {
+                    hash = '#key=' + encodeURIComponent(sharedKey);
+                    $('#btnClaimOrAdd').attr('href', '@Url.Action("AddContribution", "Home")?box=' + encodeURIComponent(boxCode) + hash);
+                }
                 const data = await res.json();
                 // Show SweetAlert and redirect to AddContribution on OK
                 if (data && data.success) {
@@ -170,7 +180,7 @@
 
                     if (data.hasContributed) {
                         $('#lblIncomingBadge').text('You already joined this vault!');
-                        $('#lblIncomingSlotStatus').text('Contributed ✓');
+                        $('#lblIncomingSlotStatus').text('Contributed \u2713');
                         $('#lblIncomingDesc').text(data.count + ' of 12 secrets collected. Waiting for ' + remaining + ' more friends to unlock & shuffle.');
                         $('#btnClaimOrAdd').attr('href', '@Url.Action("Userdashboards", "Home")').find('span:last').text('View Live Vault Dashboard');
                     } else {

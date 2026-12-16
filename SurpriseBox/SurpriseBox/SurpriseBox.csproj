@@ -240,6 +240,8 @@
     <Content Include="Content\bootstrap.rtl.min.css" />
     <Content Include="Doc\Procedure\proc_saveErrorLog.sql" />
     <Content Include="Doc\Table\tbl_user.sql" />
+    <Content Include="Content\Logo\surprise-2-50kb.jpeg" />
+    <Content Include="Content\Home\Image\mystery-box-og.jpg" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />

@@ -17,11 +17,17 @@
       0%, 100% { transform: scale(1); opacity: 1; }
       50% { transform: scale(1.35); opacity: 0.75; }
     }
+    @@keyframes boxLogoFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      40% { transform: translateY(-4px) rotate(-3deg) scale(1.06); }
+      75% { transform: translateY(-2px) rotate(3deg) scale(1.04); }
+    }
     .anim-pop { animation: popIn 0.4s cubic-bezier(0.2, 0, 0, 1) both; }
     .anim-wiggle:hover { animation: giftWiggle 0.4s ease-in-out; }
     .anim-dot { animation: dotPulse 2s ease-in-out infinite; }
+    .anim-box-logo { animation: boxLogoFloat 2.6s ease-in-out infinite; will-change: transform; }
     @@media (prefers-reduced-motion: reduce) {
-      .anim-pop, .anim-wiggle:hover, .anim-dot { animation: none !important; }
+      .anim-pop, .anim-wiggle:hover, .anim-dot, .anim-box-logo { animation: none !important; }
     }
     </style>
 }
@@ -127,7 +133,8 @@
             for (let i = 0; i < 12; i++) {
                 if (i < count) {
                     const cls = colors[i % colors.length];
-                    slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="Mystery Box" class="w-8 h-8 object-contain" /><span class="font-label text-label-sm">Surprise ' + (i + 1) + '</span></div>';
+                    const boxLogoFile = (status === 'UNLOCKED') ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
+                    slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="@Url.Content("~/Content/Logo/")' + boxLogoFile + '" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
                 } else {
                     slotsHtml += '<button type="button" onclick="window.location.href=\'@Url.Action("CreateSurpriBox", "Home")\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
                 }

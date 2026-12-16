@@ -307,6 +307,22 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
             boxCode: box.boxCode,
             aesKey: box.aesKey
         }).catch(() => { });
+        fs.collection('sharedBoxes').doc(box.boxCode).set({
+            boxCode: box.boxCode,
+            aesKey: box.aesKey
+        }).catch(() => { });
+    }
+
+    // Fetch shared aesKey by boxCode for short /b/{boxCode} invite links
+    async function getSharedBoxKey(boxCode) {
+        if (!boxCode) return null;
+        try {
+            if (typeof firebase !== 'undefined' && firebase.firestore) {
+                const doc = await firebase.firestore().collection('sharedBoxes').doc(boxCode).get();
+                if (doc.exists && doc.data() && doc.data().aesKey) return doc.data().aesKey;
+            }
+        } catch (e) { }
+        return null;
     }
 
     // Firebase Firestore sync: pull boxCode & aesKey into local IndexedDB on login/dashboard load
@@ -354,10 +370,9 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return URL.createObjectURL(new Blob([plainBuffer], { type: mimeType || "application/octet-stream" }));
     }
 
-    // Build shareable IncomingSurprisesBox invite URL with #key= fragment
-    function buildBoxShareUrl(boxCode, aesKey) {
-        const keyPart = aesKey ? ('#key=' + encodeURIComponent(aesKey)) : '';
-        return window.location.origin + '/Home/IncomingSurprisesBox?box=' + encodeURIComponent(boxCode) + keyPart;
+    // Build short shareable /b/{boxCode} invite URL (aesKey synced via Firestore)
+    function buildBoxShareUrl(boxCode) {
+        return window.location.origin + '/b/' + encodeURIComponent(boxCode);
     }
 
     // Copy text to clipboard and optionally show temporary feedback on a label element
@@ -423,6 +438,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         addContribution,
         saveBoxMeta,
         syncFromFirestore,
+        getSharedBoxKey,
         purgeBoxData,
         getAllBoxes,
         getShuffledUnlockedItems,

@@ -118,7 +118,17 @@
                 $('#lblContribHeading').text('Drop Your Reply To ' + firstName);
             }
             const boxCode = params.get('box');
-            const aesKey = (window.location.hash || '').replace('#key=', '');
+            let aesKey = (window.location.hash || '').replace('#key=', '');
+            if (boxCode && !aesKey && window.SurpriseBoxClient) {
+                try {
+                    const localBoxes = await SurpriseBoxClient.getAllBoxes();
+                    const localMatch = (localBoxes || []).find(b => b.boxCode === boxCode && b.aesKey);
+                    if (localMatch) aesKey = localMatch.aesKey;
+                } catch (e) { }
+                if (!aesKey && SurpriseBoxClient.getSharedBoxKey) {
+                    aesKey = (await SurpriseBoxClient.getSharedBoxKey(boxCode)) || '';
+                }
+            }
 
             if (!boxCode || !aesKey) {
                 $('#errContribution').text('Open a shared SurpriseBox invite link first to add your secret.').removeClass('hidden');

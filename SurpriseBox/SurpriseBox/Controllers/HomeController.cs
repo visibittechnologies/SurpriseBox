@@ -34,8 +34,15 @@ namespace SurpriseBox.Controllers
         {
             return View();
         }
+        [AllowAnonymous]
         public ActionResult IncomingSurprisesBox()
         {
+            var fromName = (Request.QueryString["from"] ?? "").Trim();
+            if (!string.IsNullOrEmpty(fromName))
+            {
+                ViewBag.OgTitle = fromName + " sent you a Mystery Box!";
+                ViewBag.OgDescription = "Open this mystery box, send your anonymous surprise back & unlock 12 secrets together!";
+            }
             return View();
         }
        

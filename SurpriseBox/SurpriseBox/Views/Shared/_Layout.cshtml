@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewBag.Title - Mystery Box</title>
+    @{
+        var ogTitle = (ViewBag.OgTitle as string) ?? "Mystery Box &mdash; Send a mystery. Unlock 12 surprises.";
+        var ogDesc = (ViewBag.OgDescription as string) ?? "Open this mystery box, send your anonymous surprise back & unlock 12 secrets together!";
+        var baseUrl = (Request != null && Request.Url != null) ? (Request.Url.Scheme + "://" + Request.Url.Authority) : "";
+        var ogImage = (ViewBag.OgImage as string) ?? (baseUrl + Url.Content("~/Content/Logo/surprise-2-50kb.jpeg"));
+        var ogUrl = (ViewBag.OgUrl as string) ?? ((Request != null && Request.Url != null) ? Request.Url.AbsoluteUri : "");
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mystery Box" />
+    <meta property="og:title" content="@ogTitle" />
+    <meta property="og:description" content="@ogDesc" />
+    <meta property="og:image" content="@ogImage" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="@ogUrl" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@ogTitle" />
+    <meta name="twitter:description" content="@ogDesc" />
+    <meta name="twitter:image" content="@ogImage" />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
         /** @@type {import('tailwindcss').Config} */
@@ -152,17 +172,18 @@
     @{
         var currentController = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
         bool isHomeController = currentController.Equals("Home", StringComparison.OrdinalIgnoreCase);
-        if (isHomeController && Session["UserEmail"] == null)
-        {
-            <script>
-                var fullTarget = window.location.pathname + window.location.search + window.location.hash;
-                sessionStorage.setItem('sb_pending_redirect', fullTarget);
-                window.location.replace('@Url.Action("Index", "Account")?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search) + window.location.hash);
-            </script>
-            return;
-        }
+        bool isUnauthHome = isHomeController && Session["UserEmail"] == null;
     }
-    @if (isHomeController)
+    @if (isUnauthHome)
+    {
+        <script>
+            var fullTarget = window.location.pathname + window.location.search + window.location.hash;
+            sessionStorage.setItem('sb_pending_redirect', fullTarget);
+            window.location.replace('@Url.Action("Index", "Account")?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search) + window.location.hash);
+        </script>
+        <div style="display:none" aria-hidden="true">@RenderBody()</div>
+    }
+    else if (isHomeController)
     {
         <div class="min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col justify-between overflow-x-hidden">
             @Html.Partial("_HeaderMenu")
@@ -177,7 +198,7 @@
         @RenderBody()
     }
     <script src="~/Scripts/jquery-3.7.0.min.js"></script>
-    <script src="~/MyAppJS/surprisebox-client.js?v=20261207b"></script>
+    <script src="~/MyAppJS/surprisebox-client.js?v=20261216b"></script>
     <!-- Firebase App & Firestore SDK (syncs IndexedDB boxCode & aesKey across devices) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -200,7 +221,7 @@
         <div id="loading-div">
             <div class="mystery-loader-wrap">
                 <div class="process-loader"></div>
-                <img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="Mystery Box" class="mystery-box-icon w-8 h-8 object-contain" />
+                <img src="@Url.Content("~/Content/Logo/surprise-2-50kb.png")" alt="Mystery Box" class="mystery-box-icon w-8 h-8 object-contain" />
             </div>
             <p id="global-loader-text" class="hidden mt-3 text-sm font-semibold text-white">Please wait...</p>
         </div>
