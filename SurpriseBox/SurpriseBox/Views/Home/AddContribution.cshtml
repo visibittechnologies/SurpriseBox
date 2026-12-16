@@ -193,6 +193,11 @@
                     if (isMedia) {
                         await SurpriseBoxClient.uploadEncryptedMedia(boxCode, aesKey, mediaFile);
                     }
+                    if (result.queueFull) {
+                        $err.text('Room 2 is full (max 2 waiting replies for this user until Room 1 opens).').removeClass('hidden');
+                        $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('Send My Reply');
+                        return;
+                    }
                     if (result.duplicate) {
                         $err.text('You have already contributed to this box.').removeClass('hidden');
                         $btn.prop('disabled', false).removeClass('opacity-60').find('span:first').text('Send My Reply');

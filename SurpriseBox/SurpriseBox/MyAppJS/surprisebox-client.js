@@ -97,16 +97,11 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
             tx.oncomplete = async () => {
                 // Sync encrypted box metadata to SQL Server (zero PII)
                 try {
-                    const res = await fetch('/Home/CreateBox', {
+                    await fetch('/Home/CreateBox', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ boxCode, itemType, encryptedRef: encrypted.cipherText, iv: encrypted.iv })
                     });
-                    const data = await res.json();
-                    if (data && data.resultCode === 'LIMIT_REACHED') {
-                        resolve({ limitReached: true, message: data.message });
-                        return;
-                    }
                 } catch (e) { /* Offline fallback: kept in IndexedDB */ }
                 syncBoxToFirestore({ boxCode, aesKey });
                 resolve({ boxCode, aesKey, shareUrl: `${window.location.origin}/Home/IncomingSurprisesBox?box=${boxCode}#key=${aesKey}` });
@@ -171,6 +166,10 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                             body: JSON.stringify({ boxCode, itemType, encryptedRef: encrypted.cipherText, iv: encrypted.iv })
                         });
                         const data = await res.json();
+                        if (data && data.resultCode === 'QUEUE_FULL') {
+                            resolve({ queueFull: true });
+                            return;
+                        }
                         if (data && data.count) {
                             await saveBoxMeta(boxCode, aesKey, data.count, data.status);
                             resolve({ duplicate: data.resultCode === 'DUPLICATE', count: data.count, status: data.status });

@@ -68,8 +68,6 @@ namespace SurpriseBox.Controllers
                 // Read anonymous user hash from Session
                 var anonHash = (Session["AnonSeed"] as string) ?? "";
                 var dt = SurpriseBox.BAL.BoxManager.CreateBox(boxCode, anonHash, itemType, encryptedRef, iv);
-                if (dt != null && dt.Rows.Count > 0 && dt.Rows[0]["status"].ToString() == "LIMIT_REACHED")
-                    return Json(new { success = false, resultCode = "LIMIT_REACHED", message = "Max 2 active boxes allowed." });
 
                 return Json(new { success = true, boxCode = boxCode, count = 1, status = "LOCKED" });
             }
@@ -100,16 +98,19 @@ namespace SurpriseBox.Controllers
                 var count = Convert.ToInt32(dt.Rows[0]["participant_count"]);
                 var status = dt.Rows[0]["status"].ToString();
 
-                // Broadcast live X/12 progress or 12/12 unlock via SignalR and send background FCM push
-                SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
-                var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
-                if (!string.IsNullOrEmpty(fcmToken))
-                    System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "New Secret Added!", "A friend added a secret to " + boxCode + "."));
-                var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
-                hub.Clients.Group(boxCode).boxProgressUpdated(boxCode, count);
-                hub.Clients.Group(boxCode).notificationReceived(boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
-                if (status == "UNLOCKED")
-                    hub.Clients.Group(boxCode).boxUnlocked(boxCode);
+                if (resultCode == "OK")
+                {
+                    // Broadcast live X/12 progress or 12/12 unlock via SignalR and send background FCM push
+                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
+                    var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
+                    if (!string.IsNullOrEmpty(fcmToken))
+                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "New Secret Added!", "A friend added a secret to " + boxCode + "."));
+                    var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
+                    hub.Clients.Group(boxCode).boxProgressUpdated(boxCode, count);
+                    hub.Clients.Group(boxCode).notificationReceived(boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
+                    if (status == "UNLOCKED")
+                        hub.Clients.Group(boxCode).boxUnlocked(boxCode);
+                }
 
                 return Json(new { success = resultCode == "OK", resultCode = resultCode, count = count, status = status });
             }

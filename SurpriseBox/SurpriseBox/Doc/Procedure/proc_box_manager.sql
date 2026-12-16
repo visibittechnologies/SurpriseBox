@@ -21,15 +21,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Create a new SurpriseBox with Slot 1 (max 2 active boxes per user)
+    -- Create a new SurpriseBox with Slot 1
     IF (@flag = 'CREATE_BOX')
     BEGIN
-        IF ((SELECT COUNT(1) FROM [dbo].[tbl_boxes] WHERE creator_anon_hash = @anon_hash AND status = 'LOCKED') >= 2)
-        BEGIN
-            SELECT 0 AS box_id, @box_code AS box_code, 0 AS participant_count, 'LIMIT_REACHED' AS status;
-            RETURN;
-        END
-
         BEGIN TRANSACTION;
         -- Insert box header with LOCKED status
         INSERT INTO [dbo].[tbl_boxes] (box_code, creator_anon_hash, participant_count, status)
@@ -101,7 +95,7 @@ BEGIN
             unlocked_at = CASE WHEN @status = 'UNLOCKED' THEN GETDATE() ELSE NULL END
         WHERE box_id = @box_id;
 
-        -- Put Sender's reply in QUEUED if Sender already has an ACTIVE unviewed reply from this Receiver
+        -- Put Sender's reply in QUEUED if Sender already has an ACTIVE unviewed reply from this Receiver (max 2 QUEUED)
         DECLARE @sender_anon NVARCHAR(128) = (SELECT creator_anon_hash FROM [dbo].[tbl_boxes] WHERE box_id = @box_id);
         IF EXISTS (
             SELECT 1 FROM [dbo].[tbl_boxes] b2
@@ -110,7 +104,21 @@ BEGIN
               AND b2.box_id <> @box_id AND b2.has_replied = 1 AND ISNULL(p2.has_viewed, 0) = 0
               AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
         )
+        BEGIN
+            IF ((
+                SELECT COUNT(1) FROM [dbo].[tbl_boxes] b3
+                INNER JOIN [dbo].[tbl_box_participants] p3 ON p3.box_id = b3.box_id AND p3.anon_hash = @sender_anon
+                WHERE b3.creator_anon_hash = @sender_anon AND b3.claimed_by_anon_hash = @anon_hash
+                  AND b3.box_id <> @box_id AND b3.has_replied = 1 AND ISNULL(p3.has_viewed, 0) = 0
+                  AND p3.inbox_state = 'QUEUED'
+            ) >= 2)
+            BEGIN
+                ROLLBACK TRANSACTION;
+                SELECT 'QUEUE_FULL' AS result_code, @count AS participant_count, @status AS status;
+                RETURN;
+            END
             UPDATE [dbo].[tbl_box_participants] SET inbox_state = 'QUEUED' WHERE box_id = @box_id AND anon_hash = @sender_anon;
+        END
 
         COMMIT TRANSACTION;
         SELECT 'OK' AS result_code, @count AS participant_count, @status AS status;
@@ -272,7 +280,8 @@ BEGIN
                 SELECT 1 FROM [dbo].[tbl_box_participants] p2
                 INNER JOIN [dbo].[tbl_boxes] b2 ON p2.box_id = b2.box_id
                 WHERE p2.anon_hash = @anon_hash AND b2.creator_anon_hash = @c_creator
-                  AND b2.status = 'LOCKED' AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
+                  AND b2.status = 'LOCKED' AND ISNULL(p2.has_viewed, 0) = 0
+                  AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
             )
                 SET @next_state = 'QUEUED';
 
@@ -280,8 +289,8 @@ BEGIN
                 SELECT COUNT(1) FROM [dbo].[tbl_box_participants] p3
                 INNER JOIN [dbo].[tbl_boxes] b3 ON p3.box_id = b3.box_id
                 WHERE p3.anon_hash = @anon_hash AND b3.creator_anon_hash = @c_creator
-                  AND p3.inbox_state = 'QUEUED'
-            ) >= 1)
+                  AND ISNULL(p3.has_viewed, 0) = 0 AND p3.inbox_state = 'QUEUED'
+            ) >= 2)
             BEGIN
                 ROLLBACK TRANSACTION;
                 SELECT 'QUEUE_FULL' AS result_code;

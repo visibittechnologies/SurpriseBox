@@ -252,10 +252,6 @@
                 window.showLoader(isMedia ? 'Uploading media & sealing box...' : 'Creating your Surprise Box...');
                 try {
                     const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
-                    if (box && box.limitReached) {
-                        $('#lblSealError').text(box.message || 'Max 2 active boxes allowed.').removeClass('hidden');
-                        return;
-                    }
                     // Upload encrypted media file to Google Drive if selected
                     if (isMedia) {
                         await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
