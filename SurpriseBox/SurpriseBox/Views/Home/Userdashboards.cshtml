@@ -20,10 +20,8 @@
     .anim-pop { animation: popIn 0.4s cubic-bezier(0.2, 0, 0, 1) both; }
     .anim-wiggle:hover { animation: giftWiggle 0.4s ease-in-out; }
     .anim-dot { animation: dotPulse 2s ease-in-out infinite; }
-    @@keyframes shimmerMove { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-    .shimmer { background: linear-gradient(110deg, var(--color-surface-subtle, #e8e8ef) 40%, #ffffff 50%, var(--color-surface-subtle, #e8e8ef) 60%); background-size: 200% 100%; animation: shimmerMove 1.4s linear infinite; }
     @@media (prefers-reduced-motion: reduce) {
-      .anim-pop, .anim-wiggle:hover, .anim-dot, .shimmer { animation: none !important; }
+      .anim-pop, .anim-wiggle:hover, .anim-dot { animation: none !important; }
     }
     </style>
 }
@@ -89,11 +87,7 @@
                 </div>
 
                 <div id="vaultSlotsGrid" class="grid grid-cols-3 gap-md">
-                    @for (var i = 0; i < 12; i++)
-                    {
-                        <div class="shimmer rounded-lg border border-outline-subtle min-h-[104px]" aria-hidden="true"></div>
-                    }
-                    <!-- Skeleton shimmer: data load hote hi renderVaultDashboard() isko real boxes se replace kar deta hai -->
+                    <!-- Populated dynamically via renderVaultDashboard() -->
                 </div>
             </section>
         </main>
@@ -183,78 +177,6 @@
                 $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]');
                 if (dataReady) renderActiveTab();
             });
-            // Firestore sync + server fetch + local IndexedDB all start together (single render below)
-            const firestoreSync = (window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore)
-                ? SurpriseBoxClient.syncFromFirestore().catch(() => [])
-                : Promise.resolve([]);
-            const serverSync = fetch('/Home/GetMyBoxes').then(res => res.json()).catch(() => null);
-            const localSync = window.SurpriseBoxClient ? SurpriseBoxClient.getAllBoxes().catch(() => []) : Promise.resolve([]);
-
-            const localBoxes = await localSync;
-            const localMap = {};
-            localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });
-
-            try {
-                const srv = await serverSync;
-                if (srv && srv.success && Array.isArray(srv.boxes)) {
-                    // Firestore keys sirf tabhi wait honge jab local mein kisi box ki key missing ho (same data, koi mismatch nahi)
-                    let syncedMap = {};
-                    if (srv.boxes.some(sb => !(localMap[sb.boxCode] && localMap[sb.boxCode].aesKey))) {
-                        (await firestoreSync).forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
-                    }
-                    mergedBoxes = srv.boxes.map(sb => ({
-                        boxCode: sb.boxCode,
-                        count: sb.count,
-                        status: sb.status,
-                        hasViewed: !!sb.hasViewed,
-                        hasReplied: !!sb.hasReplied,
-                        inboxState: sb.inboxState || 'ACTIVE',
-                        boxRole: sb.boxRole || 'INBOX',
-                        aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || syncedMap[sb.boxCode] || ''
-                    }));
-                    // Sync latest server count & status back into IndexedDB (background, does not block render)
-                    if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
-                        mergedBoxes.forEach(sb => {
-                            SurpriseBoxClient.saveBoxMeta(sb.boxCode, null, sb.count, sb.status).catch(() => { });
-                        });
-                    }
-                }
-            } catch (e) { }
-
-            if (mergedBoxes.length === 0 && localBoxes.length > 0) {
-                if (localBoxes.some(b => b.boxCode && !b.aesKey)) {
-                    const syncedMap = {};
-                    (await firestoreSync).forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
-                    localBoxes.forEach(b => { if (b.boxCode && !b.aesKey && syncedMap[b.boxCode]) b.aesKey = syncedMap[b.boxCode]; });
-                }
-                mergedBoxes = localBoxes.slice().reverse();
-            }
-
-            // Hide expired or already-viewed boxes from Inbox & Outbox
-            mergedBoxes = mergedBoxes.filter(b => !b.hasViewed && b.status !== 'EXPIRED');
-
-            const lockedCount = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length;
-            $('#lblPendingBoxesCount').text(lockedCount);
-
-            if (mergedBoxes.length === 0) {
-                renderVaultDashboard(0, 'LOCKED', null);
-                $('#btnOpenPendingModal').on('click', function () {
-                    $('#pendingBoxesList').html(
-                        '<div class="rounded-lg bg-surface p-lg text-center flex flex-col gap-sm">' +
-                        '<p class="font-body text-body-md text-on-surface-muted">No pending locked boxes right now.</p>' +
-                        '<a href="@Url.Action("CreateSurpriBox", "Home")" class="inline-flex items-center justify-center rounded-md bg-primary text-on-primary px-md py-sm font-label text-label-md">Create Surprise Box</a>' +
-                        '</div>'
-                    );
-                    $('#pendingBoxesModal').removeClass('hidden');
-                });
-                $('#btnClosePendingModal').on('click', function () { $('#pendingBoxesModal').addClass('hidden'); });
-                return;
-            }
-
-            if (activeRole === 'OUTBOX') {
-                $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
-            }
-
             // Compute per-user Room 1 (active), Room 2 (queued), and Outbox (created) lists
             function getTabBoxes(role) {
                 if (role === 'OUTBOX') return mergedBoxes.filter(b => b.boxRole === 'OUTBOX');
@@ -279,7 +201,69 @@
                 $('#boxSelectorRow').addClass('hidden').empty();
             }
 
-            activeBox = getTabBoxes(activeRole)[0] || null;
+            function applyBoxes(list) {
+                mergedBoxes = (list || []).filter(b => !b.hasViewed && b.status !== 'EXPIRED');
+                $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length);
+                dataReady = true;
+                renderActiveTab();
+            }
+
+            if (activeRole === 'OUTBOX') {
+                $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
+            }
+
+            // 1. Instant render from IndexedDB first (no waiting on SQL or Firestore)
+            const serverSync = fetch('/Home/GetMyBoxes').then(res => res.json()).catch(() => null);
+            const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes().catch(() => []) : [];
+            const localMap = {};
+            localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });
+            if (localBoxes.length > 0) applyBoxes(localBoxes.slice().reverse());
+
+            // 2. Background SQL sync; cache full box metadata back to IndexedDB
+            try {
+                const srv = await serverSync;
+                if (srv && srv.success && Array.isArray(srv.boxes)) {
+                    const mapped = srv.boxes.map(sb => ({
+                        boxCode: sb.boxCode,
+                        count: sb.count,
+                        status: sb.status,
+                        hasViewed: !!sb.hasViewed,
+                        hasReplied: !!sb.hasReplied,
+                        inboxState: sb.inboxState || 'ACTIVE',
+                        boxRole: sb.boxRole || 'INBOX',
+                        aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
+                    }));
+                    applyBoxes(mapped);
+                    if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
+                        mapped.forEach(sb => {
+                            SurpriseBoxClient.saveBoxMeta(sb.boxCode, null, sb.count, sb.status, {
+                                boxRole: sb.boxRole, inboxState: sb.inboxState, hasViewed: sb.hasViewed, hasReplied: sb.hasReplied
+                            }).catch(() => { });
+                        });
+                    }
+                } else if (localBoxes.length === 0) {
+                    applyBoxes([]);
+                }
+            } catch (e) { if (localBoxes.length === 0) applyBoxes([]); }
+
+            // 3. One-time per-session Firestore key restore only if any active box is missing aesKey
+            const fsSyncKey = 'sb_fs_synced_' + (window.SB_ANON_SEED || '');
+            if (mergedBoxes.some(b => !b.aesKey) && !sessionStorage.getItem(fsSyncKey) && window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore) {
+                sessionStorage.setItem(fsSyncKey, '1');
+                const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
+                if (synced.length > 0) {
+                    const syncedMap = {};
+                    synced.forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
+                    mergedBoxes.forEach(b => {
+                        if (!b.aesKey && syncedMap[b.boxCode]) {
+                            b.aesKey = syncedMap[b.boxCode];
+                            SurpriseBoxClient.saveBoxMeta(b.boxCode, b.aesKey).catch(() => { });
+                        }
+                    });
+                    renderActiveTab();
+                }
+            }
+
             function renderBoxSelector() { $('#boxSelectorRow').addClass('hidden').empty(); }
 
             $(document).on('click', '.box-pill', function () {
@@ -302,9 +286,6 @@
                 $('#lblVaultSlotsCount').text('Invite link copied!');
                 setTimeout(() => $('#lblVaultSlotsCount').text(activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open'), 2000);
             };
-
-            dataReady = true;
-            renderActiveTab();
 
             // Wire Reply to Pending modal sheet with live locked boxes
             function renderPendingModal() {

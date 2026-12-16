@@ -27,8 +27,17 @@
 
                 <!-- Immersive Photo & Surprise Message -->
                 <div class="flex-1 flex flex-col justify-center gap-xl">
-                    <div id="card-photo-wrap" class="overflow-hidden rounded-xl border border-outline-subtle shadow-sm">
-                        <img id="card-photo-img" src="" alt="Surprise Media" class="w-full h-72 object-cover">
+                    <div id="card-photo-wrap" class="relative overflow-hidden rounded-xl border border-outline-subtle shadow-sm bg-surface-subtle min-h-[180px] flex items-center justify-center">
+                        <div id="card-photo-loader" class="hidden flex flex-col items-center justify-center gap-sm py-3xl text-on-surface-muted">
+                            <span class="w-8 h-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin"></span>
+                            <span id="card-media-loader-text" class="font-label text-label-sm">Decrypting media...</span>
+                        </div>
+                        <div id="card-photo-error" class="hidden flex flex-col items-center justify-center gap-xs py-3xl text-on-surface-muted text-center px-md">
+                            <span class="material-symbols-outlined text-[28px] text-warm-coral">broken_image</span>
+                            <span class="font-label text-label-sm">Unable to load media</span>
+                        </div>
+                        <img id="card-photo-img" alt="Surprise Media" loading="lazy" class="hidden w-full h-72 object-cover">
+                        <video id="card-video-player" controls playsinline class="hidden w-full h-72 object-contain bg-black"></video>
                     </div>
                     <audio id="card-audio-player" controls class="hidden w-full"></audio>
                     <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
@@ -112,12 +121,57 @@
             document.getElementById('card-title').textContent = c.title;
             document.getElementById('card-note').textContent = c.note;
             document.getElementById('card-duration').textContent = c.duration || '0:00';
-            // Toggle media/link players and bind decrypted Blob URLs
-            document.getElementById('card-photo-wrap').classList.toggle('hidden', !c.showPhoto);
+            // Toggle media/link players and bind decrypted Blob URLs with lazy loader
+            const photoWrap = document.getElementById('card-photo-wrap');
+            const photoImg = document.getElementById('card-photo-img');
+            const videoEl = document.getElementById('card-video-player');
+            const photoLoader = document.getElementById('card-photo-loader');
+            const photoError = document.getElementById('card-photo-error');
+            const hasVisualMedia = !!(c.showPhoto || c.showVideo);
+            photoWrap.classList.toggle('hidden', !hasVisualMedia);
+            videoEl.pause();
+            if (hasVisualMedia) {
+                if (c.mediaUrl) {
+                    photoLoader.classList.add('hidden');
+                    photoError.classList.add('hidden');
+                    if (c.showVideo) {
+                        photoImg.classList.add('hidden');
+                        photoImg.removeAttribute('src');
+                        videoEl.classList.remove('hidden');
+                        if (videoEl.src !== c.mediaUrl) videoEl.src = c.mediaUrl;
+                    } else {
+                        videoEl.classList.add('hidden');
+                        videoEl.removeAttribute('src');
+                        photoImg.classList.remove('hidden');
+                        photoImg.src = c.mediaUrl;
+                    }
+                } else if (c.mediaError) {
+                    photoImg.classList.add('hidden');
+                    photoImg.removeAttribute('src');
+                    videoEl.classList.add('hidden');
+                    videoEl.removeAttribute('src');
+                    photoLoader.classList.add('hidden');
+                    photoError.classList.remove('hidden');
+                } else {
+                    photoImg.classList.add('hidden');
+                    photoImg.removeAttribute('src');
+                    videoEl.classList.add('hidden');
+                    videoEl.removeAttribute('src');
+                    photoError.classList.add('hidden');
+                    document.getElementById('card-media-loader-text').textContent = c.showVideo ? 'Decrypting video...' : 'Decrypting image...';
+                    photoLoader.classList.remove('hidden');
+                }
+            } else {
+                photoImg.classList.add('hidden');
+                photoImg.removeAttribute('src');
+                videoEl.classList.add('hidden');
+                videoEl.removeAttribute('src');
+                photoLoader.classList.add('hidden');
+                photoError.classList.add('hidden');
+            }
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
             document.getElementById('card-audio-player').classList.toggle('hidden', !c.showAudio);
             document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
-            if (c.showPhoto && c.mediaUrl) document.getElementById('card-photo-img').src = c.mediaUrl;
             if (c.showAudio && c.mediaUrl) document.getElementById('card-audio-player').src = c.mediaUrl;
             if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
         }
@@ -125,6 +179,7 @@
         function swipeCard(dir, step) {
             if (cards.length <= 1) return;
             const delta = typeof step === 'number' ? step : (dir > 0 ? -1 : 1);
+            cardEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease';
             cardEl.style.transform = `translateX(${dir * 110}%) rotate(${dir * 12}deg)`;
             cardEl.style.opacity = '0';
             setTimeout(() => {
@@ -134,11 +189,11 @@
                 cardEl.style.transform = 'scale(0.96)';
                 cardEl.style.opacity = '0';
                 requestAnimationFrame(() => {
-                    cardEl.style.transition = '';
+                    cardEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease';
                     cardEl.style.transform = '';
                     cardEl.style.opacity = '1';
                 });
-            }, 240);
+            }, 220);
         }
 
         $('#btnPrevCard').on('click', function () { swipeCard(1, -1); });
@@ -148,11 +203,39 @@
             if (e.key === 'ArrowRight') swipeCard(-1, 1);
         });
 
-        let startX = null;
+        // Smooth mobile touch swipe (aligned with GlobalPda-Ireps messenger media swipe)
+        const SWIPE_THRESHOLD_PX = 50;
+        let touchStartX = null;
+        let touchCount = 0;
         cardEl.style.touchAction = 'pan-y';
+        $(cardEl).off('touchstart.sbSwipe touchend.sbSwipe')
+            .on('touchstart.sbSwipe', function (e) {
+                if ($(e.target).closest('button, a, audio').length) return;
+                const orig = e && e.originalEvent ? e.originalEvent : e;
+                const touches = orig && orig.touches;
+                touchCount = touches ? touches.length : 0;
+                touchStartX = (touchCount === 1 && touches[0]) ? touches[0].clientX : null;
+            })
+            .on('touchend.sbSwipe', function (e) {
+                const orig = e && e.originalEvent ? e.originalEvent : e;
+                const changed = orig && orig.changedTouches;
+                if (touchCount === 1 && touchStartX !== null && changed && changed.length === 1 && cards.length > 1) {
+                    const diffX = changed[0].clientX - touchStartX;
+                    if (Math.abs(diffX) > SWIPE_THRESHOLD_PX) {
+                        if (diffX < 0) swipeCard(-1, 1);
+                        else swipeCard(1, -1);
+                    }
+                }
+                touchStartX = null;
+                touchCount = 0;
+            });
+
+        // Desktop mouse drag fallback (ignores touch)
+        let startX = null;
         cardEl.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button') || cards.length <= 1) return;
+            if (e.pointerType === 'touch' || e.target.closest('button, a, audio') || cards.length <= 1) return;
             startX = e.clientX;
+            cardEl.style.transition = 'none';
         });
         cardEl.addEventListener('pointermove', (e) => {
             if (startX === null) return;
@@ -163,11 +246,15 @@
             if (startX === null) return;
             const dx = e.clientX - startX;
             startX = null;
-            if (Math.abs(dx) > 70) swipeCard(dx > 0 ? 1 : -1, dx > 0 ? -1 : 1);
-            else cardEl.style.transform = '';
+            if (Math.abs(dx) > SWIPE_THRESHOLD_PX) swipeCard(dx > 0 ? 1 : -1, dx > 0 ? -1 : 1);
+            else {
+                cardEl.style.transition = 'transform 180ms ease-out';
+                cardEl.style.transform = '';
+            }
         });
         cardEl.addEventListener('pointercancel', () => {
             startX = null;
+            cardEl.style.transition = '';
             cardEl.style.transform = '';
         });
 
@@ -239,23 +326,31 @@
                     (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
                     const inboxBoxes = (srv && srv.boxes ? srv.boxes : []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied))).slice(0, 12);
 
-                    let allItems = [];
-                    for (const bx of inboxBoxes) {
-                        const k = keyMap[bx.boxCode];
-                        if (!k) continue;
-                        const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
-                        const st = await stRes.json();
-                        if (st && st.success && Array.isArray(st.items)) {
-                            for (const it of st.items) {
-                                try {
-                                    const obj = JSON.parse(await SurpriseBoxClient.decryptPayload(k, it.encryptedRef, it.iv));
-                                    obj._boxCode = bx.boxCode;
-                                    obj._aesKey = k;
-                                    allItems.push(obj);
-                                } catch (e) { }
-                            }
-                        }
+                    // Restore missing aesKeys from Firestore so all 12 boxes decrypt (not just 10)
+                    if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.syncFromFirestore) {
+                        const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
+                        (synced || []).forEach(b => { if (b && b.boxCode && b.aesKey && !keyMap[b.boxCode]) keyMap[b.boxCode] = b.aesKey; });
                     }
+
+                    let allItems = [];
+                    await Promise.all(inboxBoxes.map(async (bx) => {
+                        const k = keyMap[bx.boxCode];
+                        if (!k) return;
+                        try {
+                            const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
+                            const st = await stRes.json();
+                            if (st && st.success && Array.isArray(st.items)) {
+                                for (const it of st.items) {
+                                    try {
+                                        const obj = JSON.parse(await SurpriseBoxClient.decryptPayload(k, it.encryptedRef, it.iv));
+                                        obj._boxCode = bx.boxCode;
+                                        obj._aesKey = k;
+                                        allItems.push(obj);
+                                    } catch (e) { }
+                                }
+                            }
+                        } catch (e) { }
+                    }));
                     // Fisher-Yates shuffle across all 12 Inbox boxes
                     for (let i = allItems.length - 1; i > 0; i--) {
                         const j = Math.floor(Math.random() * (i + 1));
@@ -267,28 +362,34 @@
                             note: item.content || '',
                             duration: '0:18',
                             showPhoto: item.itemType === 'image',
+                            showVideo: item.itemType === 'video',
                             showAudio: item.itemType === 'audio',
                             showLink: item.itemType === 'link',
                             _boxCode: item._boxCode,
                             _aesKey: item._aesKey
                         }));
                         renderCard(0);
-                        // Decrypt Google Drive media (image, audio) for Inbox cards
-                        for (const bx of inboxBoxes) {
+                        // Decrypt Google Drive media (image, audio) in parallel with per-card refresh
+                        await Promise.all(inboxBoxes.map(async (bx) => {
                             const k = keyMap[bx.boxCode];
-                            if (!k) continue;
+                            if (!k) return;
                             try {
                                 const bRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(bx.boxCode));
                                 const bData = await bRes.json();
                                 if (bData.success && bData.blobs) {
-                                    for (const b of bData.blobs) {
-                                        const card = cards.find(x => (x.showPhoto || x.showAudio) && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
-                                        if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
-                                    }
-                                    renderCard(idx);
+                                    await Promise.all(bData.blobs.map(async (b) => {
+                                        const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && x._boxCode === bx.boxCode && (!b.fileName || x.note.startsWith(b.fileName)));
+                                        if (!card) return;
+                                        try {
+                                            card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
+                                        } catch (err) {
+                                            card.mediaError = true;
+                                        }
+                                        if (cards[idx] === card) renderCard(idx);
+                                    }));
                                 }
                             } catch (e) { }
-                        }
+                        }));
                         for (const bx of inboxBoxes) {
                             fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: bx.boxCode }) }).catch(() => { });
                             if (SurpriseBoxClient.purgeBoxData) SurpriseBoxClient.purgeBoxData(bx.boxCode).catch(() => { });
@@ -296,22 +397,6 @@
                     } else {
                         cards = [{ title: 'No Decryptable Surprises', note: 'Local #keys were cleared or boxes are still locked.', duration: '0:00', showPhoto: false, showAudio: false }];
                         renderCard(0);
-                        // Decrypt Google Drive images for Inbox cards
-                        for (const bx of inboxBoxes) {
-                            const k = keyMap[bx.boxCode];
-                            if (!k) continue;
-                            try {
-                                const bRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(bx.boxCode));
-                                const bData = await bRes.json();
-                                if (bData.success && bData.blobs) {
-                                    for (const b of bData.blobs) {
-                                        const card = cards.find(x => x.showPhoto && x._boxCode === bx.boxCode && x.note.startsWith(b.fileName));
-                                        if (card) card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, k, b.iv, b.mimeType);
-                                    }
-                                    renderCard(idx);
-                                }
-                            } catch (e) { }
-                        }
                     }
                 } catch (e) { }
                 return;
@@ -369,20 +454,23 @@
                     note: item.content || '',
                     duration: '0:18',
                     showPhoto: item.itemType === 'image',
+                    showVideo: item.itemType === 'video',
                     showAudio: item.itemType === 'audio'
                 }));
                 idx = 0;
                 renderCard(0);
 
-                // Fetch and decrypt Google Drive media blobs for image cards
+                // Fetch and decrypt Google Drive media blobs for image/video/audio cards
                 try {
                     const blobRes = await fetch('/Home/GetMediaBlobsByBox?boxCode=' + encodeURIComponent(boxCode));
                     const blobData = await blobRes.json();
                     if (blobData.success && blobData.blobs) {
                         for (const b of blobData.blobs) {
-                            const card = cards.find(x => x.showPhoto && x.note.startsWith(b.fileName));
+                            const card = cards.find(x => (x.showPhoto || x.showVideo || x.showAudio) && (!b.fileName || x.note.startsWith(b.fileName)));
                             if (card) {
-                                card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, aesKey, b.iv, b.mimeType);
+                                try {
+                                    card.mediaUrl = await SurpriseBoxClient.downloadAndDecryptMedia(b.driveFileId, aesKey, b.iv, b.mimeType);
+                                } catch (err) { card.mediaError = true; }
                             }
                         }
                         renderCard(idx);

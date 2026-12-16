@@ -84,6 +84,10 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 count: 1,
                 status: "LOCKED",
                 myContributionAdded: true,
+                boxRole: "OUTBOX",
+                inboxState: "ACTIVE",
+                hasViewed: false,
+                hasReplied: false,
                 participants: [participantHash],
                 createdAt: Date.now()
             });
@@ -184,7 +188,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
     }
 
     // Save or update box metadata (including #key=) in IndexedDB
-    async function saveBoxMeta(boxCode, aesKey, count, status) {
+    async function saveBoxMeta(boxCode, aesKey, count, status, extra) {
         if (!boxCode) return;
         const db = await openDatabase();
         return new Promise((resolve, reject) => {
@@ -196,8 +200,9 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 if (aesKey) existing.aesKey = aesKey;
                 if (typeof count === 'number') existing.count = count;
                 if (status) existing.status = status;
+                if (extra) Object.assign(existing, extra);
                 store.put(existing);
-                if (existing.aesKey) syncBoxToFirestore(existing);
+                if (aesKey && existing.aesKey) syncBoxToFirestore(existing);
             };
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
