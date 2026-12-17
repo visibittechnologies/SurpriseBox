@@ -49,7 +49,7 @@
             </div>
 
             <div class="flex flex-col gap-xs">
-                <button id="btnSyncData" type="button" class="w-full inline-flex items-center justify-center gap-xs rounded-xl bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-lg py-md font-label text-label-md shadow-[0_4px_12px_rgba(79,70,229,0.28)] hover:opacity-90 transition-opacity">
+                <button id="btnSyncData" type="button" data-no-loader class="w-full inline-flex items-center justify-center gap-xs rounded-xl bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-lg py-md font-label text-label-md shadow-[0_4px_12px_rgba(79,70,229,0.28)] hover:opacity-90 transition-opacity">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
                     <span>Sync Boxes &amp; Keys</span>
                 </button>
@@ -67,6 +67,7 @@
 </main>
 
 @section scripts {
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     $('#btnSyncData').on('click', async function () {
         const res = await Swal.fire({

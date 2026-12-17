@@ -193,6 +193,15 @@ $(document).ready(async function () {
                     }
                 }));
             }
+            const deadBoxes = mergedBoxes.filter(b => !b.aesKey);
+            if (deadBoxes.length > 0) {
+                await Promise.all(deadBoxes.map(b => {
+                    fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: b.boxCode }) }).catch(() => { });
+                    return SurpriseBoxClient.purgeBoxData ? SurpriseBoxClient.purgeBoxData(b.boxCode).catch(() => { }) : Promise.resolve();
+                }));
+                mergedBoxes = mergedBoxes.filter(b => !!b.aesKey);
+                updated = true;
+            }
             if (updated) renderActiveTab();
         })();
     }
