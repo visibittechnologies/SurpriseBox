@@ -266,6 +266,13 @@
     <Content Include="Scripts\jquery.validate.unobtrusive.min.js" />
     <Content Include="Scripts\modernizr-2.8.3.js" />
     <Content Include="MyAppJS\surprisebox-client.js" />
+    <Content Include="MyAppJS\account-index.js" />
+    <Content Include="MyAppJS\account-login.js" />
+    <Content Include="MyAppJS\add-contribution.js" />
+    <Content Include="MyAppJS\create-surprisebox.js" />
+    <Content Include="MyAppJS\incoming-surprisesbox.js" />
+    <Content Include="MyAppJS\unlock-animation.js" />
+    <Content Include="MyAppJS\user-dashboards.js" />
     <Content Include="Web.config" />
     <Content Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>

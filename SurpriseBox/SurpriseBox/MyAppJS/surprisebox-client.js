@@ -267,11 +267,13 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         });
     }
 
+    const MAX_MEDIA_BYTES = 26214400; // 25 MB
+
     // Encrypt a File object with AES-256-GCM and upload to Google Drive
     async function uploadEncryptedMedia(boxCode, aesKey, file) {
         // Validate file size (max 25 MB) and encrypt file bytes with AES-256-GCM
         if (!file) return null;
-        if (file.size > 26214400) throw new Error("File exceeds 25 MB limit.");
+        if (file.size > MAX_MEDIA_BYTES) throw new Error("File exceeds 25 MB limit.");
         const key = await importBoxKey(aesKey);
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const buffer = await file.arrayBuffer();
@@ -434,13 +436,52 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         await purgeBoxData(boxCode);
     }
 
+    // Filter active Room 1 boxes (unviewed, non-expired, non-queued INBOX or replied OUTBOX)
+    function filterRoom1Boxes(boxes) {
+        return (boxes || []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied)));
+    }
+
+    // Shared 12-box unlock cycle persistence in localStorage
+    function getUnlockCycle() {
+        try { return JSON.parse(localStorage.getItem('sb_unlock_cycle_' + (window.SB_ANON_SEED || '')) || '[]'); } catch (e) { return []; }
+    }
+    function setUnlockCycle(codes) {
+        const key = 'sb_unlock_cycle_' + (window.SB_ANON_SEED || '');
+        try {
+            if (codes && codes.length) localStorage.setItem(key, JSON.stringify(codes));
+            else localStorage.removeItem(key);
+        } catch (e) { }
+    }
+
+    // Resolve box AES key from URL hash -> IndexedDB -> Firestore sharedBoxes
+    async function resolveBoxKey(boxCode, hashKey) {
+        if (hashKey) return hashKey;
+        if (!boxCode) return '';
+        try {
+            const localMatch = (await getAllBoxes()).find(b => b && b.boxCode === boxCode && b.aesKey);
+            if (localMatch) return localMatch.aesKey;
+        } catch (e) { }
+        return (await getSharedBoxKey(boxCode)) || '';
+    }
+
+    // Format uploaded media summary string (with optional caption)
+    function formatFileSummary(file, caption) {
+        return file.name + ' (' + Math.round(file.size / 1024) + ' KB)' + (caption ? ' \u2014 ' + caption : '');
+    }
+
     return {
+        MAX_MEDIA_BYTES,
         sha256Hash,
         createBox,
         addContribution,
         saveBoxMeta,
         syncFromFirestore,
         getSharedBoxKey,
+        resolveBoxKey,
+        filterRoom1Boxes,
+        getUnlockCycle,
+        setUnlockCycle,
+        formatFileSummary,
         purgeBoxData,
         getAllBoxes,
         getShuffledUnlockedItems,

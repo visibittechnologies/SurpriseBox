@@ -136,62 +136,10 @@
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script>
-        function handleGoogleCredentialResponse(response) {
-            if (window.showLoader) window.showLoader();
-            $.post('@Url.Action("GoogleLogin", "Account")', { credential: response.credential })
-                .done(function (res) {
-                    if (res && res.success) {
-                        if (window.showLoader) window.showLoader();
-                        var urlParams = new URLSearchParams(window.location.search);
-                        var returnUrl = urlParams.get('returnUrl');
-                        var pending = sessionStorage.getItem('sb_pending_redirect');
-                        if (returnUrl) {
-                            sessionStorage.removeItem('sb_pending_redirect');
-                            window.location.href = returnUrl + (window.location.hash || '');
-                        } else if (pending) {
-                            sessionStorage.removeItem('sb_pending_redirect');
-                            window.location.href = pending;
-                        } else {
-                            window.location.href = res.redirectUrl;
-                        }
-                    } else {
-                        if (window.hideLoader) window.hideLoader();
-                        alert(res.message || 'Google login failed.');
-                    }
-                })
-                .fail(function () {
-                    if (window.hideLoader) window.hideLoader();
-                    alert('Server error during Google login.');
-                });
-        }
-
-        window.onload = function () {
-            if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                var isLoggedOut = window.location.search.indexOf('loggedOut=1') !== -1;
-                google.accounts.id.initialize({
-                    client_id: '@System.Configuration.ConfigurationManager.AppSettings["GoogleClientId"]',
-                    callback: handleGoogleCredentialResponse,
-                    auto_select: !isLoggedOut,
-                    use_fedcm_for_prompt: false
-                });
-                var overlay = document.getElementById('gsiButtonOverlay');
-                if (overlay) {
-                    google.accounts.id.renderButton(overlay, { theme: 'outline', size: 'large', width: 350 });
-                }
-                if (isLoggedOut) {
-                    google.accounts.id.disableAutoSelect();
-                } else {
-                    google.accounts.id.prompt();
-                }
-            }
+        window.SB_PAGE = {
+            googleLoginUrl: '@Url.Action("GoogleLogin", "Account")',
+            googleClientId: '@System.Configuration.ConfigurationManager.AppSettings["GoogleClientId"]'
         };
-
-        $('#btnGoogleSignIn').on('click', function () {
-            if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-                google.accounts.id.prompt();
-            } else {
-                alert('Google Sign-In is loading, please try again.');
-            }
-        });
     </script>
+    <script src="~/MyAppJS/account-index.js?v=20261217"></script>
 }

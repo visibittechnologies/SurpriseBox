@@ -1,0 +1,387 @@
+let cards = [
+    { title: 'Loading Surprises...', note: 'Decrypting your 12-Box Vault...', duration: '0:00', showPhoto: false, showAudio: false }
+];
+let idx = 0;
+const cardEl = document.getElementById('active-card');
+
+let typewriterTimer = null;
+function typeCardNote(text, animate) {
+    if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+    const el = document.getElementById('card-note');
+    if (!animate || !text) { el.textContent = text || ''; return; }
+    el.textContent = '';
+    let pos = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'sb-cursor';
+    el.appendChild(cursor);
+    typewriterTimer = setInterval(() => {
+        if (pos < text.length) {
+            cursor.insertAdjacentText('beforebegin', text.charAt(pos++));
+        } else {
+            clearInterval(typewriterTimer);
+            typewriterTimer = null;
+            cursor.remove();
+        }
+    }, 22);
+}
+
+function showStatusCard(title, note) {
+    cards = [{ title, note, duration: '0:00', showPhoto: false, showAudio: false }];
+    renderCard(0);
+}
+
+function renderCard(index) {
+    const c = cards[index];
+    if (!c) return;
+    document.getElementById('card-tag').textContent = `${index + 1} / ${cards.length}`;
+    const isTextCard = !c.showPhoto && !c.showAudio;
+    document.getElementById('card-msg-badge').classList.toggle('hidden', !isTextCard);
+    document.getElementById('card-media-title').classList.toggle('hidden', isTextCard);
+    document.getElementById('card-title').textContent = c.title;
+    document.getElementById('card-media-title').textContent = c.title;
+    document.getElementById('card-note-wrap').classList.toggle('min-h-[220px]', isTextCard);
+    typeCardNote(c.note, isTextCard && c.note && c.note !== 'Decrypting your 12-Box Vault...');
+    document.getElementById('card-duration').textContent = c.duration || '0:00';
+    // Toggle media/link players and bind decrypted Blob URLs with lazy loader
+    const photoWrap = document.getElementById('card-photo-wrap');
+    const photoImg = document.getElementById('card-photo-img');
+    const photoLoader = document.getElementById('card-photo-loader');
+    const photoError = document.getElementById('card-photo-error');
+    photoWrap.classList.toggle('hidden', !c.showPhoto);
+    const hasPhotoUrl = !!(c.showPhoto && c.mediaUrl);
+    photoImg.classList.toggle('hidden', !hasPhotoUrl);
+    if (hasPhotoUrl) photoImg.src = c.mediaUrl;
+    else photoImg.removeAttribute('src');
+    photoError.classList.toggle('hidden', !(c.showPhoto && !c.mediaUrl && c.mediaError));
+    const showLoaderState = !!(c.showPhoto && !c.mediaUrl && !c.mediaError);
+    if (showLoaderState) document.getElementById('card-media-loader-text').textContent = 'Decrypting image...';
+    photoLoader.classList.toggle('hidden', !showLoaderState);
+    const audioEl = document.getElementById('card-audio-player');
+    document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
+    audioEl.classList.toggle('hidden', !c.showAudio);
+    document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
+    audioEl.pause();
+    if (c.showAudio && c.mediaUrl) {
+        if (audioEl.src !== c.mediaUrl) {
+            audioEl.src = c.mediaUrl;
+            audioEl.load();
+        }
+        document.getElementById('card-duration').textContent = 'Ready';
+    } else {
+        audioEl.removeAttribute('src');
+        if (c.showAudio) document.getElementById('card-duration').textContent = c.mediaError ? 'Unavailable' : 'Decrypting...';
+    }
+    if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
+    if (mediaBlobsReady) markCardViewed(c);
+}
+
+let mediaBlobsReady = false;
+
+const viewedBoxes = new Set();
+function markCardViewed(c) {
+    if (c && c._boxCode && !viewedBoxes.has(c._boxCode) && window.SurpriseBoxClient) {
+        viewedBoxes.add(c._boxCode);
+        SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(c._boxCode).catch(() => { });
+    }
+}
+
+function swipeCard(dir, step) {
+    if (cards.length <= 1) return;
+    const delta = typeof step === 'number' ? step : (dir > 0 ? -1 : 1);
+    cardEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease';
+    cardEl.style.transform = `translateX(${dir * 110}%) rotate(${dir * 12}deg)`;
+    cardEl.style.opacity = '0';
+    setTimeout(() => {
+        idx = (idx + delta + cards.length) % cards.length;
+        renderCard(idx);
+        cardEl.style.transition = 'none';
+        cardEl.style.transform = 'scale(0.96)';
+        cardEl.style.opacity = '0';
+        requestAnimationFrame(() => {
+            cardEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease';
+            cardEl.style.transform = '';
+            cardEl.style.opacity = '1';
+        });
+    }, 220);
+}
+
+$('#btnPrevCard').on('click', function () { swipeCard(1, -1); });
+$('#btnNextCard').on('click', function () { swipeCard(-1, 1); });
+$(document).on('keydown', function (e) {
+    if (e.key === 'ArrowLeft') swipeCard(1, -1);
+    if (e.key === 'ArrowRight') swipeCard(-1, 1);
+});
+
+// Smooth mobile touch swipe (aligned with GlobalPda-Ireps messenger media swipe)
+const SWIPE_THRESHOLD_PX = 50;
+let touchStartX = null;
+let touchCount = 0;
+cardEl.style.touchAction = 'pan-y';
+$(cardEl).off('touchstart.sbSwipe touchend.sbSwipe')
+    .on('touchstart.sbSwipe', function (e) {
+        if ($(e.target).closest('button, a, audio').length) return;
+        const orig = e && e.originalEvent ? e.originalEvent : e;
+        const touches = orig && orig.touches;
+        touchCount = touches ? touches.length : 0;
+        touchStartX = (touchCount === 1 && touches[0]) ? touches[0].clientX : null;
+    })
+    .on('touchend.sbSwipe', function (e) {
+        const orig = e && e.originalEvent ? e.originalEvent : e;
+        const changed = orig && orig.changedTouches;
+        if (touchCount === 1 && touchStartX !== null && changed && changed.length === 1 && cards.length > 1) {
+            const diffX = changed[0].clientX - touchStartX;
+            if (Math.abs(diffX) > SWIPE_THRESHOLD_PX) {
+                if (diffX < 0) swipeCard(-1, 1);
+                else swipeCard(1, -1);
+            }
+        }
+        touchStartX = null;
+        touchCount = 0;
+    });
+
+// Desktop mouse drag fallback (ignores touch)
+let startX = null;
+cardEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.target.closest('button, a, audio') || cards.length <= 1) return;
+    startX = e.clientX;
+    cardEl.style.transition = 'none';
+});
+cardEl.addEventListener('pointermove', (e) => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    cardEl.style.transform = `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+});
+cardEl.addEventListener('pointerup', (e) => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    startX = null;
+    if (Math.abs(dx) > SWIPE_THRESHOLD_PX) swipeCard(dx > 0 ? 1 : -1, dx > 0 ? -1 : 1);
+    else {
+        cardEl.style.transition = 'transform 180ms ease-out';
+        cardEl.style.transform = '';
+    }
+});
+cardEl.addEventListener('pointercancel', () => {
+    startX = null;
+    cardEl.style.transition = '';
+    cardEl.style.transform = '';
+});
+
+$('#btnShareStory').on('click', async function () {
+    const c = cards[idx];
+    if (!c) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+    grad.addColorStop(0, '#4F46E5');
+    grad.addColorStop(0.5, '#9333EA');
+    grad.addColorStop(1, '#F43F5E');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.roundRect(80, 420, 920, 1080, 48);
+    ctx.fill();
+
+    ctx.fillStyle = '#4F46E5';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Mystery Box', 540, 520);
+
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 52px sans-serif';
+    ctx.fillText(c.title || 'Mystery Secret', 540, 620);
+
+    ctx.fillStyle = '#374151';
+    ctx.font = '44px sans-serif';
+    const words = (c.note || '').split(/\s+/);
+    let line = '', y = 740;
+    for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 780) {
+            ctx.fillText(line, 540, y);
+            line = w;
+            y += 62;
+            if (y > 1380) break;
+        } else {
+            line = test;
+        }
+    }
+    if (line && y <= 1380) ctx.fillText(line, 540, y);
+
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    const file = new File([blob], 'mystery-box-story.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Mystery Box', text: c.note || '' }); return; } catch (e) { }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mystery-box-story.png';
+    a.click();
+});
+
+// Fetch shuffled encrypted items from server (or IndexedDB) and decrypt in-browser with #key=
+$(document).ready(async function () {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    if (mode === 'inbox' && window.SurpriseBoxClient) {
+        try {
+            const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes'), SurpriseBoxClient.getAllBoxes()]);
+            const srv = await srvRes.json();
+            const keyMap = {};
+            (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
+            const allInbox = SurpriseBoxClient.filterRoom1Boxes(srv && srv.boxes);
+            const cycleCodes = SurpriseBoxClient.getUnlockCycle();
+            let inboxBoxes = allInbox.slice(0, 12);
+            if (allInbox.length >= 12) {
+                SurpriseBoxClient.setUnlockCycle(inboxBoxes.map(b => b.boxCode));
+            } else if (cycleCodes.length > 0) {
+                const cycleRemaining = allInbox.filter(b => cycleCodes.includes(b.boxCode));
+                if (cycleRemaining.length > 0) {
+                    inboxBoxes = cycleRemaining;
+                } else {
+                    SurpriseBoxClient.setUnlockCycle([]);
+                    showStatusCard('Vault Locked (' + allInbox.length + ' / 12)', 'Collect all 12 boxes in Room 1 before shuffling & opening.');
+                    return;
+                }
+            } else {
+                showStatusCard('Vault Locked (' + allInbox.length + ' / 12)', 'Collect all 12 boxes in Room 1 before shuffling & opening.');
+                return;
+            }
+
+            // Restore missing aesKeys from Firestore (user boxes + sharedBoxes) so all 12 boxes decrypt
+            if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.syncFromFirestore) {
+                const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
+                (synced || []).forEach(b => { if (b && b.boxCode && b.aesKey && !keyMap[b.boxCode]) keyMap[b.boxCode] = b.aesKey; });
+            }
+            if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.getSharedBoxKey) {
+                await Promise.all(inboxBoxes.filter(bx => !keyMap[bx.boxCode]).map(async (bx) => {
+                    const sk = await SurpriseBoxClient.getSharedBoxKey(bx.boxCode).catch(() => null);
+                    if (sk) keyMap[bx.boxCode] = sk;
+                }));
+            }
+
+            let allItems = [];
+            await Promise.all(inboxBoxes.map(async (bx) => {
+                const k = keyMap[bx.boxCode];
+                if (!k) return;
+                try {
+                    const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
+                    const st = await stRes.json();
+                    if (st && st.success && Array.isArray(st.items)) {
+                        const decryptedBoxItems = await SurpriseBoxClient.decryptServerBoxItems(k, st.items);
+                        decryptedBoxItems.forEach(obj => {
+                            obj._boxCode = bx.boxCode;
+                            obj._aesKey = k;
+                            allItems.push(obj);
+                        });
+                    }
+                } catch (e) { }
+            }));
+            // Fisher-Yates shuffle across all 12 Inbox boxes
+            for (let i = allItems.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allItems[i], allItems[j]] = [allItems[j], allItems[i]];
+            }
+            if (allItems.length > 0) {
+                cards = allItems.map((item, i) => ({
+                    title: (item.itemType || 'text').toUpperCase() + ' Mystery ' + (i + 1),
+                    note: item.content || '',
+                    duration: '0:18',
+                    showPhoto: item.itemType === 'image',
+                    showAudio: item.itemType === 'audio',
+                    showLink: item.itemType === 'link',
+                    _boxCode: item._boxCode,
+                    _aesKey: item._aesKey
+                }));
+                renderCard(0);
+                // Decrypt Google Drive media (image, audio) in parallel with per-card refresh
+                await Promise.all(inboxBoxes.map(async (bx) => {
+                    const k = keyMap[bx.boxCode];
+                    if (!k) return;
+                    try {
+                        await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(bx.boxCode, k, cards, (updatedCard) => {
+                            if (cards[idx] === updatedCard) renderCard(idx);
+                        });
+                    } catch (e) { }
+                }));
+                // Never leave any image/audio card stuck on "Decrypting..." if blob was missing
+                mediaBlobsReady = true;
+                cards.forEach(c => { if ((c.showPhoto || c.showAudio) && !c.mediaUrl) c.mediaError = true; });
+                renderCard(idx);
+            } else {
+                showStatusCard('No Decryptable Surprises', 'Local #keys were cleared or boxes are still locked.');
+            }
+        } catch (e) { }
+        return;
+    }
+
+    const boxCode = params.get('box');
+    const aesKey = (window.location.hash || '').replace('#key=', '');
+    if (!boxCode || !aesKey || !window.SurpriseBoxClient) {
+        showStatusCard('Missing Secret Key', 'Local #key was cleared from browser storage. Open this box using its original invite link.');
+        return;
+    }
+    if (SurpriseBoxClient.saveBoxMeta) {
+        await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, 12, 'UNLOCKED');
+    }
+
+    function showExpiredCard(msg) {
+        showStatusCard('SurpriseBox Expired', msg);
+        $('#card-tag').text('Expired');
+        $('#btnPrevCard, #btnNextCard, #lblSwipeHint').addClass('hidden');
+        $('#btnBackDashExpired').removeClass('hidden');
+    }
+
+    let decrypted = [];
+    let serverExpired = false;
+    try {
+        const res = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(boxCode));
+        const data = await res.json();
+        if (data && data.success) {
+            if (data.expired || data.hasViewed || data.status === 'EXPIRED') {
+                serverExpired = true;
+                if (SurpriseBoxClient.purgeBoxData) await SurpriseBoxClient.purgeBoxData(boxCode);
+                showExpiredCard('This SurpriseBox has expired for you. Each unlocked box can only be viewed once per participant.');
+                return;
+            }
+            if (data.items && data.items.length > 0) {
+                decrypted = await SurpriseBoxClient.decryptServerBoxItems(aesKey, data.items);
+            }
+        }
+    } catch (e) { /* Fallback to IndexedDB */ }
+
+    if (!serverExpired && decrypted.length === 0) {
+        decrypted = await SurpriseBoxClient.getShuffledUnlockedItems(boxCode, aesKey);
+    }
+
+    if (decrypted && decrypted.length > 0) {
+        cards = decrypted.map((item, i) => ({
+            title: (item.itemType || 'text').toUpperCase() + ' Mystery ' + (i + 1),
+            note: item.content || '',
+            duration: '0:18',
+            showPhoto: item.itemType === 'image',
+            showAudio: item.itemType === 'audio'
+        }));
+        idx = 0;
+        renderCard(0);
+
+        // Fetch and decrypt Google Drive media blobs for image/audio cards
+        try {
+            await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(boxCode, aesKey, cards);
+        } catch (e) { }
+        mediaBlobsReady = true;
+        cards.forEach(c => { if ((c.showPhoto || c.showAudio) && !c.mediaUrl) c.mediaError = true; });
+        renderCard(idx);
+
+        // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)
+        try {
+            await SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(boxCode);
+        } catch (e) { }
+    } else {
+        showStatusCard('Vault Locked', 'Collect all 12 surprises or check your secret #key link.');
+    }
+});
