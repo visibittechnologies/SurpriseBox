@@ -2,6 +2,29 @@
     ViewBag.Title = "12/12 Full-Screen Swipe Reveal";
 }
 
+@section styles {
+    <style>
+        @@keyframes sbImageBreathe {
+            0%, 100% { transform: scale(0.95); }
+            50% { transform: scale(1.04); }
+        }
+        @@keyframes sbMsgFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        @@keyframes sbBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .anim-img-breathe { animation: sbImageBreathe 3.8s ease-in-out infinite; }
+        .anim-msg-float { animation: sbMsgFloat 2.4s ease-in-out infinite; }
+        .sb-cursor { display: inline-block; width: 2px; height: 1em; background: #4F46E5; vertical-align: text-bottom; margin-left: 2px; animation: sbBlink 0.8s infinite; }
+        @@media (prefers-reduced-motion: reduce) {
+            .anim-img-breathe, .anim-msg-float, .sb-cursor { animation: none !important; }
+        }
+    </style>
+}
+
     <div class="relative min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col p-lg overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
 
         <!-- Full-Screen Tinder-Style Swipeable Card Stack (Zero Extra Buttons / Zero Distraction) -->
@@ -36,24 +59,31 @@
                             <span class="material-symbols-outlined text-[28px] text-warm-coral">broken_image</span>
                             <span class="font-label text-label-sm">Unable to load media</span>
                         </div>
-                        <img id="card-photo-img" alt="Surprise Media" loading="lazy" class="hidden w-full h-72 object-cover">
-                        <video id="card-video-player" controls playsinline class="hidden w-full h-72 object-contain bg-black"></video>
+                        <img id="card-photo-img" alt="Surprise Media" loading="lazy" class="hidden w-full h-72 object-cover anim-img-breathe">
                     </div>
                     <audio id="card-audio-player" controls class="hidden w-full"></audio>
                     <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
 
-                    <div class="flex flex-col gap-sm">
-                        <h1 id="card-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
-                            Sunday Matcha Memory
-                        </h1>
-                        <p id="card-note" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
-                            &#34;Still thinking about our Sunday matcha run. Hope this little memory brightens your week!&#34;
-                        </p>
+                    <div id="card-text-box" class="flex-1 flex flex-col justify-center gap-md">
+                        <div id="card-note-wrap" class="rounded-2xl bg-gradient-to-br from-primary-soft/60 via-surface to-orchid-soft/40 border border-primary/15 p-xl flex flex-col gap-md shadow-inner min-h-[220px]">
+                            <div id="card-msg-badge" class="hidden flex items-center gap-sm pb-sm border-b border-primary/10">
+                                <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-orchid-purple to-warm-coral text-on-primary flex items-center justify-center shadow-sm anim-msg-float shrink-0">
+                                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mark_email_unread</span>
+                                </span>
+                                <h1 id="card-title" data-design-text-token="headline-lg" class="font-headline text-headline-md text-on-surface text-balance">
+                                    Sunday Matcha Memory
+                                </h1>
+                            </div>
+                            <h1 id="card-media-title" class="hidden font-headline text-headline-lg text-on-surface text-balance"></h1>
+                            <p id="card-note" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty leading-relaxed">
+                                &#34;Still thinking about our Sunday matcha run. Hope this little memory brightens your week!&#34;
+                            </p>
+                        </div>
                     </div>
 
                     <!-- Voice Memo Waveform -->
                     <div id="card-audio-wrap" class="hidden rounded-lg bg-gradient-to-r from-primary-soft/50 via-surface to-coral-soft/50 p-md border border-outline-subtle flex items-center gap-md">
-                        <button type="button" aria-label="Play voice memo" class="w-10 h-10 rounded-full bg-gradient-to-br from-primary via-orchid-purple to-warm-coral text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+                        <button type="button" onclick="var a=document.getElementById('card-audio-player'); if(a && a.src) a.paused ? a.play() : a.pause();" aria-label="Play voice memo" class="w-10 h-10 rounded-full bg-gradient-to-br from-primary via-orchid-purple to-warm-coral text-on-primary flex items-center justify-center shrink-0 shadow-sm">
                             <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
                         </button>
                         <div class="flex-1 flex items-center gap-xs h-8" aria-hidden="true">
@@ -114,66 +144,96 @@
         let idx = 0;
         const cardEl = document.getElementById('active-card');
 
+        let typewriterTimer = null;
+        function typeCardNote(text, animate) {
+            if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+            const el = document.getElementById('card-note');
+            if (!animate || !text) { el.textContent = text || ''; return; }
+            el.textContent = '';
+            let pos = 0;
+            const cursor = document.createElement('span');
+            cursor.className = 'sb-cursor';
+            el.appendChild(cursor);
+            typewriterTimer = setInterval(() => {
+                if (pos < text.length) {
+                    cursor.insertAdjacentText('beforebegin', text.charAt(pos++));
+                } else {
+                    clearInterval(typewriterTimer);
+                    typewriterTimer = null;
+                    cursor.remove();
+                }
+            }, 22);
+        }
+
         function renderCard(index) {
             const c = cards[index];
             if (!c) return;
             document.getElementById('card-tag').textContent = `${index + 1} / ${cards.length}`;
+            const isTextCard = !c.showPhoto && !c.showAudio;
+            document.getElementById('card-msg-badge').classList.toggle('hidden', !isTextCard);
+            document.getElementById('card-media-title').classList.toggle('hidden', isTextCard);
             document.getElementById('card-title').textContent = c.title;
-            document.getElementById('card-note').textContent = c.note;
+            document.getElementById('card-media-title').textContent = c.title;
+            document.getElementById('card-note-wrap').classList.toggle('min-h-[220px]', isTextCard);
+            typeCardNote(c.note, isTextCard && c.note && c.note !== 'Decrypting your 12-Box Vault...');
             document.getElementById('card-duration').textContent = c.duration || '0:00';
             // Toggle media/link players and bind decrypted Blob URLs with lazy loader
             const photoWrap = document.getElementById('card-photo-wrap');
             const photoImg = document.getElementById('card-photo-img');
-            const videoEl = document.getElementById('card-video-player');
             const photoLoader = document.getElementById('card-photo-loader');
             const photoError = document.getElementById('card-photo-error');
-            const hasVisualMedia = !!(c.showPhoto || c.showVideo);
-            photoWrap.classList.toggle('hidden', !hasVisualMedia);
-            videoEl.pause();
-            if (hasVisualMedia) {
+            photoWrap.classList.toggle('hidden', !c.showPhoto);
+            if (c.showPhoto) {
                 if (c.mediaUrl) {
                     photoLoader.classList.add('hidden');
                     photoError.classList.add('hidden');
-                    if (c.showVideo) {
-                        photoImg.classList.add('hidden');
-                        photoImg.removeAttribute('src');
-                        videoEl.classList.remove('hidden');
-                        if (videoEl.src !== c.mediaUrl) videoEl.src = c.mediaUrl;
-                    } else {
-                        videoEl.classList.add('hidden');
-                        videoEl.removeAttribute('src');
-                        photoImg.classList.remove('hidden');
-                        photoImg.src = c.mediaUrl;
-                    }
+                    photoImg.classList.remove('hidden');
+                    photoImg.src = c.mediaUrl;
                 } else if (c.mediaError) {
                     photoImg.classList.add('hidden');
                     photoImg.removeAttribute('src');
-                    videoEl.classList.add('hidden');
-                    videoEl.removeAttribute('src');
                     photoLoader.classList.add('hidden');
                     photoError.classList.remove('hidden');
                 } else {
                     photoImg.classList.add('hidden');
                     photoImg.removeAttribute('src');
-                    videoEl.classList.add('hidden');
-                    videoEl.removeAttribute('src');
                     photoError.classList.add('hidden');
-                    document.getElementById('card-media-loader-text').textContent = c.showVideo ? 'Decrypting video...' : 'Decrypting image...';
+                    document.getElementById('card-media-loader-text').textContent = 'Decrypting image...';
                     photoLoader.classList.remove('hidden');
                 }
             } else {
                 photoImg.classList.add('hidden');
                 photoImg.removeAttribute('src');
-                videoEl.classList.add('hidden');
-                videoEl.removeAttribute('src');
                 photoLoader.classList.add('hidden');
                 photoError.classList.add('hidden');
             }
+            const audioEl = document.getElementById('card-audio-player');
             document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
-            document.getElementById('card-audio-player').classList.toggle('hidden', !c.showAudio);
+            audioEl.classList.toggle('hidden', !c.showAudio);
             document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
-            if (c.showAudio && c.mediaUrl) document.getElementById('card-audio-player').src = c.mediaUrl;
+            audioEl.pause();
+            if (c.showAudio && c.mediaUrl) {
+                if (audioEl.src !== c.mediaUrl) {
+                    audioEl.src = c.mediaUrl;
+                    audioEl.load();
+                }
+                document.getElementById('card-duration').textContent = 'Ready';
+            } else {
+                audioEl.removeAttribute('src');
+                if (c.showAudio) document.getElementById('card-duration').textContent = c.mediaError ? 'Unavailable' : 'Decrypting...';
+            }
             if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
+            if (mediaBlobsReady) markCardViewed(c);
+        }
+
+        let mediaBlobsReady = false;
+
+        const viewedBoxes = new Set();
+        function markCardViewed(c) {
+            if (c && c._boxCode && !viewedBoxes.has(c._boxCode) && window.SurpriseBoxClient) {
+                viewedBoxes.add(c._boxCode);
+                SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(c._boxCode).catch(() => { });
+            }
         }
 
         function swipeCard(dir, step) {
@@ -324,7 +384,28 @@
                     const srv = await srvRes.json();
                     const keyMap = {};
                     (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
-                    const inboxBoxes = (srv && srv.boxes ? srv.boxes : []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied))).slice(0, 12);
+                    const allInbox = (srv && srv.boxes ? srv.boxes : []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied)));
+                    const cycleKey = 'sb_unlock_cycle_' + (window.SB_ANON_SEED || '');
+                    let cycleCodes = [];
+                    try { cycleCodes = JSON.parse(localStorage.getItem(cycleKey) || '[]'); } catch (e) { cycleCodes = []; }
+                    let inboxBoxes = allInbox.slice(0, 12);
+                    if (allInbox.length >= 12) {
+                        try { localStorage.setItem(cycleKey, JSON.stringify(inboxBoxes.map(b => b.boxCode))); } catch (e) { }
+                    } else if (cycleCodes.length > 0) {
+                        const cycleRemaining = allInbox.filter(b => cycleCodes.includes(b.boxCode));
+                        if (cycleRemaining.length > 0) {
+                            inboxBoxes = cycleRemaining;
+                        } else {
+                            try { localStorage.removeItem(cycleKey); } catch (e) { }
+                            cards = [{ title: 'Vault Locked (' + allInbox.length + ' / 12)', note: 'Collect all 12 boxes in Room 1 before shuffling & opening.', duration: '0:00', showPhoto: false, showAudio: false }];
+                            renderCard(0);
+                            return;
+                        }
+                    } else {
+                        cards = [{ title: 'Vault Locked (' + allInbox.length + ' / 12)', note: 'Collect all 12 boxes in Room 1 before shuffling & opening.', duration: '0:00', showPhoto: false, showAudio: false }];
+                        renderCard(0);
+                        return;
+                    }
 
                     // Restore missing aesKeys from Firestore (user boxes + sharedBoxes) so all 12 boxes decrypt
                     if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.syncFromFirestore) {
@@ -366,14 +447,13 @@
                             note: item.content || '',
                             duration: '0:18',
                             showPhoto: item.itemType === 'image',
-                            showVideo: item.itemType === 'video',
                             showAudio: item.itemType === 'audio',
                             showLink: item.itemType === 'link',
                             _boxCode: item._boxCode,
                             _aesKey: item._aesKey
                         }));
                         renderCard(0);
-                        // Decrypt Google Drive media (image, video, audio) in parallel with per-card refresh
+                        // Decrypt Google Drive media (image, audio) in parallel with per-card refresh
                         await Promise.all(inboxBoxes.map(async (bx) => {
                             const k = keyMap[bx.boxCode];
                             if (!k) return;
@@ -383,12 +463,10 @@
                                 });
                             } catch (e) { }
                         }));
-                        // Never leave any image/video card stuck on "Decrypting..." if blob was missing
-                        cards.forEach(c => { if ((c.showPhoto || c.showVideo) && !c.mediaUrl) c.mediaError = true; });
+                        // Never leave any image/audio card stuck on "Decrypting..." if blob was missing
+                        mediaBlobsReady = true;
+                        cards.forEach(c => { if ((c.showPhoto || c.showAudio) && !c.mediaUrl) c.mediaError = true; });
                         renderCard(idx);
-                        for (const bx of inboxBoxes) {
-                            SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(bx.boxCode).catch(() => { });
-                        }
                     } else {
                         cards = [{ title: 'No Decryptable Surprises', note: 'Local #keys were cleared or boxes are still locked.', duration: '0:00', showPhoto: false, showAudio: false }];
                         renderCard(0);
@@ -444,17 +522,16 @@
                     note: item.content || '',
                     duration: '0:18',
                     showPhoto: item.itemType === 'image',
-                    showVideo: item.itemType === 'video',
                     showAudio: item.itemType === 'audio'
                 }));
                 idx = 0;
                 renderCard(0);
 
-                // Fetch and decrypt Google Drive media blobs for image/video/audio cards
+                // Fetch and decrypt Google Drive media blobs for image/audio cards
                 try {
                     await SurpriseBoxClient.fetchAndDecryptBoxMediaBlobs(boxCode, aesKey, cards);
                 } catch (e) { }
-                cards.forEach(c => { if ((c.showPhoto || c.showVideo) && !c.mediaUrl) c.mediaError = true; });
+                cards.forEach(c => { if (c.showPhoto && !c.mediaUrl) c.mediaError = true; });
                 renderCard(idx);
 
                 // Mark as viewed once on server & purge local key/items (current session keeps cards in memory)

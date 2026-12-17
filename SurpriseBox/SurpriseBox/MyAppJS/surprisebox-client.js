@@ -407,11 +407,13 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
 
         await Promise.all(blobData.blobs.map(async (blobItem) => {
             const matchingCard = targetCards.find(card =>
-                (card.showPhoto || card.showVideo || card.showAudio) &&
+                !card._blobMatched &&
+                (card.showPhoto || card.showAudio) &&
                 (!card._boxCode || card._boxCode === boxCode) &&
                 (!blobItem.fileName || card.note.startsWith(blobItem.fileName))
             );
             if (!matchingCard) return;
+            matchingCard._blobMatched = true;
             try {
                 matchingCard.mediaUrl = await downloadAndDecryptMedia(blobItem.driveFileId, aesKey, blobItem.iv, blobItem.mimeType);
             } catch (err) {

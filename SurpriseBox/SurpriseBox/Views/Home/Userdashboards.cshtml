@@ -121,19 +121,24 @@
         var urlParams = new URLSearchParams(window.location.search);
         let activeRole = (urlParams.get('tab') || '').toUpperCase() === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
 
-        function renderVaultDashboard(count, status, latest) {
-            const pct = Math.min(100, Math.round((count / 12) * 100));
-            $('#lblBoxesCollected').text(count + ' / 12 Boxes Collected');
-            $('#lblBoxesRemaining').text(count >= 12 ? 'All 12 boxes collected! Ready to unlock.' : 'Collect ' + (12 - count) + ' more boxes to unlock and shuffle.');
+        function renderVaultDashboard(count, status, latest, openedCount) {
+            const opened = openedCount || 0;
+            const totalInCycle = Math.min(12, count + opened);
+            const pct = Math.min(100, Math.round((totalInCycle / 12) * 100));
+            $('#lblBoxesCollected').text(opened > 0 ? (count + ' / 12 Remaining') : (count + ' / 12 Boxes Collected'));
+            $('#lblBoxesRemaining').text(opened > 0 ? (opened + ' opened · ' + count + ' surprises left to reveal.') : (count >= 12 ? 'All 12 boxes collected! Ready to unlock.' : 'Collect ' + (12 - count) + ' more boxes to unlock and shuffle.'));
             $('#barBoxesProgress').removeClass('w-1/3 w-0').css('width', pct + '%');
-            $('#lblVaultSlotsCount').text(count + ' filled \u00b7 ' + (12 - count) + ' open');
+            $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' open · ' + count + ' closed') : (count + ' filled \u00b7 ' + (12 - count) + ' open'));
 
             const colors = ['bg-coral-soft text-warm-coral border-warm-coral/30', 'bg-primary-soft text-primary border-primary/30', 'bg-amber-soft text-amber-gold border-amber-gold/30', 'bg-mint-soft text-mint-teal border-mint-teal/30'];
             let slotsHtml = '';
             for (let i = 0; i < 12; i++) {
-                if (i < count) {
+                if (i < opened) {
                     const cls = colors[i % colors.length];
-                    const boxLogoFile = (status === 'UNLOCKED') ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
+                    slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
+                } else if (i < opened + count) {
+                    const cls = colors[i % colors.length];
+                    const boxLogoFile = (status === 'UNLOCKED' && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
                     slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="@Url.Content("~/Content/Logo/")' + boxLogoFile + '" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
                 } else {
                     slotsHtml += '<button type="button" onclick="window.location.href=\'@Url.Action("CreateSurpriBox", "Home")\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
@@ -194,11 +199,30 @@
             // Render Vault Dashboard for the active tab (Room 1, Room 2, or Outbox)
             function renderActiveTab() {
                 const list = getTabBoxes(activeRole);
-                const count = Math.min(list.length, 12);
-                const status = (activeRole === 'INBOX' && count >= 12) ? 'UNLOCKED' : 'LOCKED';
+                let count = Math.min(list.length, 12);
+                let openedCount = 0;
+                const cycleKey = 'sb_unlock_cycle_' + (window.SB_ANON_SEED || '');
+                let cycleCodes = [];
+                try { cycleCodes = JSON.parse(localStorage.getItem(cycleKey) || '[]'); } catch (e) { cycleCodes = []; }
+                if (activeRole === 'INBOX') {
+                    if (list.length >= 12) {
+                        cycleCodes = list.slice(0, 12).map(b => b.boxCode);
+                        try { localStorage.setItem(cycleKey, JSON.stringify(cycleCodes)); } catch (e) { }
+                    } else if (cycleCodes.length > 0 && dataReady) {
+                        const unviewedSet = new Set(list.map(b => b.boxCode));
+                        const remaining = cycleCodes.filter(c => unviewedSet.has(c));
+                        if (remaining.length > 0) {
+                            count = remaining.length;
+                            openedCount = Math.max(0, cycleCodes.length - remaining.length);
+                        } else {
+                            try { localStorage.removeItem(cycleKey); } catch (e) { }
+                        }
+                    }
+                }
+                const status = (activeRole === 'INBOX' && (count >= 12 || openedCount > 0)) ? 'UNLOCKED' : 'LOCKED';
                 activeBox = list.find(b => b.aesKey) || list[0] || null;
                 $('#lblTabGridTitle').text(activeRole === 'OUTBOX' ? 'Outbox Boxes' : (activeRole === 'QUEUED' ? 'Room 2 (Queued Boxes)' : 'Room 1 Boxes'));
-                renderVaultDashboard(count, status, activeBox);
+                renderVaultDashboard(count, status, activeBox, openedCount);
                 const queuedCount = mergedBoxes.filter(b => b.inboxState === 'QUEUED').length;
                 if (activeRole === 'INBOX' && queuedCount > 0) {
                     $('#nextQueueBadge').text('Next Queue: ' + queuedCount + (queuedCount === 1 ? ' box waiting' : ' boxes waiting')).removeClass('hidden');

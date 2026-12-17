@@ -242,8 +242,13 @@ namespace SurpriseBox.Controllers
         {
             try
             {
-                // Validate file presence and 25 MB size limit
-                if (Request.Files.Count == 0) return Json(new { success = false, message = "No file uploaded." });
+                // Validate file presence, safe media MIME type, and 25 MB size limit
+                if (Request.Files.Count == 0 || string.IsNullOrWhiteSpace(boxCode)) return Json(new { success = false, message = "No file or box code provided." });
+                var mime = (mimeType ?? "").Trim().ToLowerInvariant();
+                bool isSafeMedia = string.IsNullOrEmpty(mime) || mime == "application/octet-stream"
+                    || ((mime.StartsWith("image/") || mime.StartsWith("audio/")) && !mime.Contains("svg"));
+                if (!isSafeMedia) return Json(new { success = false, message = "Unsupported media format." });
+
                 var file = Request.Files[0];
                 long maxBytes = Convert.ToInt64(System.Configuration.ConfigurationManager.AppSettings["MaxMediaSizeBytes"] ?? "26214400");
                 if (file.ContentLength > maxBytes) return Json(new { success = false, message = "File exceeds 25 MB limit." });
@@ -295,7 +300,8 @@ namespace SurpriseBox.Controllers
         {
             try
             {
-                var dt = SurpriseBox.BAL.BoxManager.GetMediaBlobsByBox(boxCode);
+                var anonHash = (Session["AnonSeed"] as string) ?? "";
+                var dt = SurpriseBox.BAL.BoxManager.GetMediaBlobsByBox(boxCode, anonHash);
                 var blobs = new List<object>();
                 if (dt != null)
                 {

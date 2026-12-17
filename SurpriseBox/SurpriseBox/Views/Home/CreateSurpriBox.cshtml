@@ -16,7 +16,7 @@
         <!-- Main Composer Content -->
         <main class="flex flex-col gap-lg px-xl pb-lg">
 
-            <!-- Horizontal Pill Tabs: Text, Image, Video, Audio, Link -->
+            <!-- Horizontal Pill Tabs: Text, Image, Audio, Link -->
             <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex flex-col gap-lg anim-pop" style="animation-delay: 60ms;">
                 <div role="tablist" aria-label="Surprise content type" class="grid grid-cols-4 gap-1.5">
                     <button role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text" tabindex="0" class="inline-flex items-center justify-center gap-1 px-2 py-sm rounded-full bg-primary text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.22)] transition-transform active:scale-95">
@@ -76,7 +76,7 @@
 
                 </div>
 
-                <!-- Media Upload Panel (Image / Video / Audio) -->
+                <!-- Media Upload Panel (Image / Audio) -->
                 <div role="tabpanel" id="panel-media" class="hidden rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.06)] flex-col gap-md">
                     <span id="lblMediaTitle" class="font-label text-label-md text-on-surface">Upload File (Max 25 MB)</span>
                     <input id="fileMediaInput" type="file" class="w-full text-body-sm text-on-surface-muted file:mr-md file:py-sm file:px-lg file:rounded-md file:border-0 file:bg-primary-soft file:text-primary file:font-label" />
@@ -254,7 +254,11 @@
                     const box = await SurpriseBoxClient.createBox(anonSeed, activeType, content, null);
                     // Upload encrypted media file to Google Drive if selected
                     if (isMedia) {
-                        await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
+                        const uploadRes = await SurpriseBoxClient.uploadEncryptedMedia(box.boxCode, box.aesKey, mediaFile);
+                        if (!uploadRes || !uploadRes.success) {
+                            $('#lblSealError').text((uploadRes && uploadRes.message) || 'Media upload failed. Please try again.').removeClass('hidden');
+                            return;
+                        }
                     }
                     if (typeof BroadcastChannel !== 'undefined') {
                         new BroadcastChannel('surprisebox_sync').postMessage({ type: 'box_created', boxCode: box.boxCode });

@@ -221,6 +221,7 @@ BEGIN
         BEGIN
             UPDATE [dbo].[tbl_boxes] SET status = 'EXPIRED' WHERE box_id = @target_box_id;
             UPDATE [dbo].[tbl_box_participants] SET encrypted_ref = '', iv = '' WHERE box_id = @target_box_id;
+            DELETE FROM [dbo].[tbl_media_blobs] WHERE box_code = @box_code;
         END
 
         SELECT 'OK' AS result_code;
@@ -237,13 +238,17 @@ BEGIN
         RETURN;
     END
 
-    -- Get encrypted media blobs for a box
+    -- Get encrypted media blobs for an unviewed participant (excludes own uploaded blob, zero PII)
     IF (@flag = 'GET_MEDIA_BLOBS_BY_BOX')
     BEGIN
-        SELECT media_id, box_code, file_name, mime_type, file_size_bytes, drive_file_id, drive_web_view_link, encrypted_ref, iv, created_at
-        FROM [dbo].[tbl_media_blobs]
-        WHERE box_code = @box_code
-        ORDER BY created_at;
+        SELECT m.media_id, m.box_code, m.file_name, m.mime_type, m.file_size_bytes, m.drive_file_id, m.drive_web_view_link, m.encrypted_ref, m.iv, m.created_at
+        FROM [dbo].[tbl_media_blobs] m
+        INNER JOIN [dbo].[tbl_boxes] b ON m.box_code = b.box_code
+        INNER JOIN [dbo].[tbl_box_participants] p ON p.box_id = b.box_id AND p.anon_hash = @anon_hash
+        WHERE m.box_code = @box_code
+          AND ISNULL(p.has_viewed, 0) = 0
+          AND m.anon_hash <> @anon_hash
+        ORDER BY m.created_at;
         RETURN;
     END
 

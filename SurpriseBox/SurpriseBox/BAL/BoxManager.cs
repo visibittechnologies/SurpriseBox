@@ -93,13 +93,14 @@ namespace SurpriseBox.BAL
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
         }
 
-        // Flag 7: Get encrypted media blobs for a box
-        public static DataTable GetMediaBlobsByBox(string boxCode)
+        // Flag 7: Get encrypted media blobs for a box (participant-scoped, excludes own blob)
+        public static DataTable GetMediaBlobsByBox(string boxCode, string anonHash = null)
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
                 new SqlParameter("@flag", "GET_MEDIA_BLOBS_BY_BOX"),
-                new SqlParameter("@box_code", boxCode ?? "")
+                new SqlParameter("@box_code", boxCode ?? ""),
+                new SqlParameter("@anon_hash", anonHash ?? "")
             };
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
         }
