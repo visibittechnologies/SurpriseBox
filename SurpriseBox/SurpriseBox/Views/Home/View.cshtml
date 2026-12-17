@@ -1,0 +1,800 @@
+﻿
+@{
+    ViewBag.Title = "View";
+}
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MysteryBoxes - Shuffling All Boxes</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          },
+          colors: {
+            mystery: {
+              purple: '#7045EF',
+              pink: '#F03289',
+              lavender: '#EDE8FF',
+              dark: '#171A36'
+            }
+          }
+        }
+      }
+    }</script>
+
+    <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      color: #171A36;
+      background:
+        radial-gradient(ellipse at 12% 15%, #f6d9ff 0%, transparent 35%),
+        radial-gradient(ellipse at 88% 20%, #dce3ff 0%, transparent 36%),
+        radial-gradient(ellipse at 50% 95%, #ffe6ef 0%, transparent 40%),
+        linear-gradient(135deg, #fbf8ff, #f2efff 50%, #fff8fc);
+      overflow-x: hidden;
+    }
+
+    /* Background decoration */
+
+    .bg-glow {
+      position: fixed;
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: .32;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-one {
+      background: #d8a9ff;
+      top: 10%;
+      left: -180px;
+    }
+
+    .glow-two {
+      background: #ffb8db;
+      bottom: 5%;
+      right: -180px;
+    }
+
+    /* Main glass card */
+
+    .main-card {
+      background: linear-gradient(
+        140deg,
+        rgba(255,255,255,.75),
+        rgba(240,235,255,.66)
+      );
+      border: 1px solid rgba(255,255,255,.95);
+      box-shadow:
+        0 20px 65px rgba(113,82,197,.12),
+        inset 0 0 35px rgba(255,255,255,.55);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    /* Header */
+
+    .avatar-ring {
+      background: linear-gradient(135deg, #ff8c45, #e83c91, #7045ef);
+      padding: 3px;
+    }
+
+    .notification-btn {
+      background: rgba(255,255,255,.8);
+      box-shadow: 0 8px 25px rgba(90,65,150,.08);
+    }
+
+    /* Anonymous label */
+
+    .anonymous-pill {
+      background: linear-gradient(100deg, #ffe8f1, #fbe4f9);
+      color: #c21c68;
+    }
+
+    /* Animation area */
+
+    .animation-area {
+      height: 390px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .orbit-spinner {
+      position: absolute;
+      width: 460px;
+      height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: orbitSpin 16s linear infinite;
+    }
+
+    .orbit-track {
+      position: absolute;
+      width: 390px;
+      height: 270px;
+      border: 2px solid transparent;
+      border-top-color: rgba(174,120,255,.75);
+      border-bottom-color: rgba(245,116,208,.65);
+      border-radius: 50%;
+      box-shadow:
+        0 -4px 15px rgba(139,83,255,.15),
+        0 4px 18px rgba(241,91,202,.15);
+      transform: rotate(-18deg);
+    }
+
+    .orbit-track.second {
+      width: 450px;
+      height: 310px;
+      border-top-color: rgba(248,158,217,.5);
+      border-bottom-color: rgba(155,126,255,.4);
+      transform: rotate(15deg);
+      animation: trackPulse 3s ease-in-out infinite alternate;
+    }
+
+    .tile-position {
+      position: absolute;
+      width: 0;
+      height: 0;
+      transform: rotate(var(--angle)) translateX(185px);
+    }
+
+    .gift-tile {
+      width: 66px;
+      height: 66px;
+      margin-left: -33px;
+      margin-top: -33px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 19px;
+      background: linear-gradient(145deg, #fff, #f6e7ff);
+      border: 1px solid rgba(255,255,255,.95);
+      box-shadow:
+        0 9px 24px rgba(112,69,239,.18),
+        inset 0 1px 8px white;
+      color: #7444e9;
+      animation: counterSpin 16s linear infinite, floatBox 2.8s ease-in-out infinite;
+      animation-delay: 0s, var(--delay);
+    }
+
+    .gift-tile i {
+      width: 29px;
+      height: 29px;
+      stroke-width: 2;
+      color: #7945ed;
+    }
+
+    .tile-position:nth-child(even) .gift-tile {
+      background: linear-gradient(145deg, #fff, #ffe6f4);
+    }
+
+    /* Center gift */
+
+    .center-gift {
+      width: 170px;
+      height: 170px;
+      border-radius: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 5;
+      background: linear-gradient(140deg, #fff, #f5e5ff 60%, #ffe5f4);
+      border: 2px solid rgba(255,255,255,.95);
+      box-shadow:
+        0 20px 50px rgba(120,66,230,.2),
+        0 0 35px rgba(230,100,220,.22),
+        inset 0 2px 15px white;
+      animation: centerFloat 2.5s ease-in-out infinite;
+    }
+
+    .center-gift i {
+      width: 82px;
+      height: 82px;
+      color: #7940ed;
+      stroke-width: 1.7;
+      filter: drop-shadow(0 5px 8px rgba(237,50,140,.2));
+    }
+
+    .center-gift::before {
+      content: "";
+      position: absolute;
+      inset: -13px;
+      border-radius: 45px;
+      border: 1px solid rgba(174,117,255,.35);
+      animation: pulseRing 2s ease-out infinite;
+    }
+
+    /* Sparkles */
+
+    .sparkle {
+      position: absolute;
+      color: #f4b92e;
+      animation: sparkle 2s ease-in-out infinite;
+    }
+
+    .sparkle i {
+      width: 23px;
+      height: 23px;
+      fill: currentColor;
+    }
+
+    .sparkle:nth-child(2) { top: 14%; left: 23%; }
+    .sparkle:nth-child(3) { top: 23%; right: 19%; animation-delay: .6s; }
+    .sparkle:nth-child(4) { bottom: 18%; left: 22%; animation-delay: 1s; }
+    .sparkle:nth-child(5) { bottom: 24%; right: 25%; animation-delay: .3s; }
+
+    /* Heading */
+
+    .gradient-text {
+      background: linear-gradient(100deg, #7045ef, #b23bd5, #f03289);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Progress bar */
+
+    .progress-track {
+      background: rgba(255,255,255,.75);
+      border: 2px solid white;
+      padding: 5px;
+      border-radius: 50px;
+      box-shadow: 0 5px 20px rgba(113,69,239,.08);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 17px;
+      border-radius: 50px;
+      background: repeating-linear-gradient(
+        120deg,
+        rgba(255,255,255,.15) 0px,
+        rgba(255,255,255,.15) 12px,
+        transparent 12px,
+        transparent 25px
+      ), linear-gradient(90deg, #6245f4, #a33cf0, #ed3e9c);
+      transition: width .12s linear;
+      box-shadow: 0 2px 12px rgba(153,64,230,.25);
+    }
+
+    /* Stages */
+
+    .stage-icon {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 19px;
+      background: rgba(255,255,255,.65);
+      border: 1px solid white;
+      color: #9291c3;
+      box-shadow: 0 6px 20px rgba(100,70,170,.08);
+      transition: .3s ease;
+    }
+
+    .stage-icon i {
+      width: 27px;
+      height: 27px;
+    }
+
+    .stage.active .stage-icon {
+      color: #8d35e8;
+      background: linear-gradient(145deg, white, #f6ddff);
+      border: 2px solid white;
+      box-shadow: 0 0 25px rgba(174,69,239,.25);
+      transform: translateY(-5px) scale(1.05);
+    }
+
+    .stage.completed .stage-icon {
+      color: #17a879;
+      background: #e2fff3;
+    }
+
+    .stage.active .stage-label {
+      color: #7b28dd;
+      font-weight: 800;
+    }
+
+    /* Bottom navigation */
+
+    .bottom-nav {
+      background: linear-gradient(
+        110deg,
+        rgba(255,255,255,.82),
+        rgba(255,255,255,.72)
+      );
+      border: 1px solid white;
+      backdrop-filter: blur(25px);
+      box-shadow: 0 12px 40px rgba(99,68,175,.12);
+    }
+
+    .nav-item {
+      color: #64677b;
+      transition: .2s ease;
+    }
+
+    .nav-item:hover {
+      color: #7544e8;
+      transform: translateY(-3px);
+    }
+
+    /* Animations */
+
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes counterSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes centerFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
+
+    @keyframes floatBox {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -7px; }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(.9); opacity: .7; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+
+    @keyframes sparkle {
+      0%, 100% { opacity: .35; transform: scale(.7) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.2) rotate(35deg); }
+    }
+
+    @keyframes trackPulse {
+      from { opacity: .45; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 640px) {
+      .animation-area {
+        height: 320px;
+      }
+
+      .orbit-spinner {
+        width: 350px;
+        height: 350px;
+      }
+
+      .orbit-track {
+        width: 300px;
+        height: 210px;
+      }
+
+      .orbit-track.second {
+        width: 340px;
+        height: 240px;
+      }
+
+      .tile-position {
+        transform: rotate(var(--angle)) translateX(135px);
+      }
+
+      .gift-tile {
+        width: 52px;
+        height: 52px;
+        margin-left: -26px;
+        margin-top: -26px;
+        border-radius: 15px;
+      }
+
+      .gift-tile i {
+        width: 23px;
+        height: 23px;
+      }
+
+      .center-gift {
+        width: 125px;
+        height: 125px;
+        border-radius: 30px;
+      }
+
+      .center-gift i {
+        width: 65px;
+        height: 65px;
+      }
+
+      .stage-icon {
+        width: 49px;
+        height: 49px;
+        border-radius: 15px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    </style>
+</head>
+
+<body class="min-h-screen">
+
+    <div class="bg-glow glow-one"></div>
+    <div class="bg-glow glow-two"></div>
+
+    <div class="relative z-10 min-h-screen max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col">
+
+        <!-- HEADER -->
+        <header class="flex items-center justify-between mb-6 px-1 sm:px-4">
+
+            <div class="flex items-center gap-3">
+                <div class="avatar-ring rounded-full">
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center overflow-hidden">
+                        <span class="text-2xl font-extrabold text-purple-700">A</span>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-sm sm:text-base text-gray-500">Welcome back</p>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-[#171A36]">
+                        Hi, Abhishek
+                    </h2>
+                </div>
+            </div>
+
+            <button class="notification-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center relative">
+                <i data-lucide="bell" class="w-6 h-6"></i>
+                <span class="absolute top-3 right-3 w-3 h-3 bg-pink-500 rounded-full border-2 border-white"></span>
+            </button>
+
+        </header>
+
+        <!-- MAIN CARD -->
+        <main class="main-card rounded-[30px] sm:rounded-[42px] p-5 sm:p-8 md:p-10 flex-1">
+
+            <!-- Top information -->
+            <div class="flex justify-between items-center gap-2">
+
+                <div class="anonymous-pill rounded-full px-4 py-3 flex items-center gap-2 text-sm sm:text-base font-bold">
+                    <i data-lucide="eye-off" class="w-5 h-5"></i>
+                    <span>Anonymous Sender</span>
+                </div>
+
+                <div class="bg-white/60 rounded-full px-5 py-2.5 text-purple-800 font-extrabold text-base sm:text-lg">
+                    <span id="boxCounter">1 / 12</span>
+                </div>
+
+            </div>
+
+            <!-- SHUFFLE ANIMATION -->
+            <section class="animation-area my-5 sm:my-7">
+
+                <!-- Sparkles -->
+                <div class="sparkle"><i data-lucide="sparkles"></i></div>
+                <div class="sparkle"><i data-lucide="sparkles"></i></div>
+                <div class="sparkle"><i data-lucide="sparkles"></i></div>
+                <div class="sparkle"><i data-lucide="sparkles"></i></div>
+                <div class="sparkle"><i data-lucide="sparkles"></i></div>
+
+                <!-- Orbit -->
+                <div class="orbit-spinner" id="orbitSpinner">
+
+                    <div class="orbit-track"></div>
+                    <div class="orbit-track second"></div>
+
+                    <!-- 12 boxes generated using JS -->
+                    <div id="giftBoxes"></div>
+
+                </div>
+
+                <!-- Center Gift -->
+                <div class="center-gift">
+                    <i data-lucide="gift"></i>
+                </div>
+
+            </section>
+
+            <!-- TITLE -->
+            <section class="text-center mt-2">
+
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-black italic tracking-tight">
+                    <span class="text-[#171A36]">Shuffling</span>
+                    <span class="gradient-text">All Boxes...</span>
+                </h1>
+
+                <p id="statusText" class="text-gray-500 text-base sm:text-xl md:text-2xl leading-relaxed mt-4 max-w-xl mx-auto">
+                    Mixing 12 surprises from your friends<br class="hidden sm:block">
+                    to keep it mysterious!
+                </p>
+
+            </section>
+
+            <!-- PROGRESS -->
+            <section class="max-w-2xl mx-auto mt-8 sm:mt-9">
+
+                <div class="flex items-center justify-between mb-3 px-2">
+                    <span class="text-sm font-semibold text-gray-500">Shuffle progress</span>
+                    <span id="progressText" class="text-lg font-extrabold gradient-text">0%</span>
+                </div>
+
+                <div class="progress-track">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+
+            </section>
+
+            <!-- THREE STAGES -->
+            <section class="max-w-2xl mx-auto mt-9 sm:mt-10">
+
+                <div class="flex items-start justify-between gap-2">
+
+                    <!-- Stage 1 -->
+                    <div class="stage completed flex flex-col items-center text-center flex-1" id="stage1">
+
+                        <div class="stage-icon">
+                            <i data-lucide="boxes"></i>
+                        </div>
+
+                        <p class="stage-label text-xs sm:text-sm mt-3 font-semibold text-gray-600">
+                            Collecting<br>Boxes
+                        </p>
+
+                    </div>
+
+                    <div class="h-1 flex-1 bg-purple-200 rounded-full mt-6 max-w-16"></div>
+
+                    <!-- Stage 2 -->
+                    <div class="stage active flex flex-col items-center text-center flex-1" id="stage2">
+
+                        <div class="stage-icon">
+                            <i data-lucide="shuffle"></i>
+                        </div>
+
+                        <p class="stage-label text-xs sm:text-sm mt-3 font-semibold text-gray-600">
+                            Shuffling<br>(12 Boxes)
+                        </p>
+
+                    </div>
+
+                    <div class="h-1 flex-1 bg-purple-200 rounded-full mt-6 max-w-16"></div>
+
+                    <!-- Stage 3 -->
+                    <div class="stage flex flex-col items-center text-center flex-1" id="stage3">
+
+                        <div class="stage-icon">
+                            <i data-lucide="lock-keyhole"></i>
+                        </div>
+
+                        <p class="stage-label text-xs sm:text-sm mt-3 font-semibold text-gray-600">
+                            Get Ready<br>to Reveal
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SHUFFLE AGAIN BUTTON -->
+            <div class="text-center mt-8" id="replayContainer" hidden>
+                <button id="replayBtn"
+                        class="px-7 py-3 rounded-full text-white font-bold shadow-lg
+          bg-gradient-to-r from-violet-600 to-pink-500 hover:scale-105 transition">
+                    <span class="inline-flex items-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        Shuffle Again
+                    </span>
+                </button>
+            </div>
+
+        </main>
+
+        <!-- BOTTOM NAVIGATION -->
+        <nav class="bottom-nav rounded-full mt-5 sm:mt-7 px-2 sm:px-8 py-3 sm:py-4">
+
+            <div class="grid grid-cols-4 gap-1 sm:gap-5">
+
+                <a href="#" class="nav-item flex flex-col items-center gap-1 py-1">
+                    <i data-lucide="house" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+                    <span class="text-xs sm:text-sm font-semibold">Home</span>
+                </a>
+
+                <a href="#" class="nav-item flex flex-col items-center gap-1 py-1">
+                    <i data-lucide="square-plus" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+                    <span class="text-xs sm:text-sm font-semibold">Create</span>
+                </a>
+
+                <a href="#" class="nav-item flex flex-col items-center gap-1 py-1">
+                    <i data-lucide="inbox" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+                    <span class="text-xs sm:text-sm font-semibold">Outbox</span>
+                </a>
+
+                <a href="#" class="nav-item flex flex-col items-center gap-1 py-1">
+                    <i data-lucide="user-round" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+                    <span class="text-xs sm:text-sm font-semibold">Profile</span>
+                </a>
+
+            </div>
+
+        </nav>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>// Initialize icons
+    lucide.createIcons();
+
+    // Generate 12 mystery boxes
+    const giftContainer = document.getElementById('giftBoxes');
+
+    for (let i = 0; i < 12; i++) {
+
+      const angle = i * 30;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tile-position';
+      wrapper.style.setProperty('--angle', angle + 'deg');
+
+      const tile = document.createElement('div');
+      tile.className = 'gift-tile';
+      tile.style.setProperty('--delay', (i * 0.15) + 's');
+
+      tile.innerHTML = '<i data-lucide="gift"></i>';
+
+      wrapper.appendChild(tile);
+      giftContainer.appendChild(wrapper);
+    }
+
+    // Render dynamically added icons
+    lucide.createIcons();
+
+    // Shuffle animation controls
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const statusText = document.getElementById('statusText');
+    const boxCounter = document.getElementById('boxCounter');
+    const replayContainer = document.getElementById('replayContainer');
+    const orbitSpinner = document.getElementById('orbitSpinner');
+
+    let progress = 0;
+    let interval = null;
+    let startTime = 0;
+
+    const duration = 9000;
+
+    function updateStage(activeStage) {
+
+      [1, 2, 3].forEach(number => {
+
+        const stage = document.getElementById('stage' + number);
+
+        stage.classList.remove('active', 'completed');
+
+        if (number < activeStage) {
+          stage.classList.add('completed');
+        }
+
+        if (number === activeStage) {
+          stage.classList.add('active');
+        }
+
+      });
+
+    }
+
+    function startShuffle() {
+
+      clearInterval(interval);
+
+      progress = 0;
+      startTime = Date.now();
+
+      progressFill.style.width = '0%';
+      progressText.textContent = '0%';
+      boxCounter.textContent = '1 / 12';
+
+      replayContainer.hidden = true;
+
+      statusText.innerHTML =
+        'Mixing 12 surprises from your friends<br class="hidden sm:block"> to keep it mysterious!';
+
+      orbitSpinner.style.animationDuration = '16s';
+
+      updateStage(2);
+
+      interval = setInterval(() => {
+
+        const elapsed = Date.now() - startTime;
+
+        progress = Math.min((elapsed / duration) * 100, 100);
+
+        const percentage = Math.floor(progress);
+
+        progressFill.style.width = percentage + '%';
+        progressText.textContent = percentage + '%';
+
+        // Update box counter during shuffle
+        const currentBox = Math.min(
+          12,
+          Math.floor((percentage / 100) * 12) + 1
+        );
+
+        boxCounter.textContent = currentBox + ' / 12';
+
+        // Faster movement during shuffle
+        if (percentage > 10 && percentage < 90) {
+          orbitSpinner.style.animationDuration = '5s';
+        }
+
+        // Final stage
+        if (percentage >= 100) {
+
+          clearInterval(interval);
+
+          progressText.textContent = '100%';
+          boxCounter.textContent = '12 / 12';
+
+          updateStage(3);
+
+          statusText.innerHTML =
+            '<span class="gradient-text font-extrabold">All Boxes Shuffled!</span><br>' +
+            'Your 12 surprises are ready for the big reveal.';
+
+          orbitSpinner.style.animationDuration = '22s';
+
+          replayContainer.hidden = false;
+
+        }
+
+      }, 50);
+
+    }
+
+    // Replay button
+    document.getElementById('replayBtn')
+      .addEventListener('click', startShuffle);
+
+    // Start automatically
+    window.addEventListener('load', () => {
+      startShuffle();
+    });</script>
+
+</body>
+</html>
+
+

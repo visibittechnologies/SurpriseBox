@@ -22,7 +22,7 @@ function typeCardNote(text, animate) {
             typewriterTimer = null;
             cursor.remove();
         }
-    }, 22);
+    }, 55);
 }
 
 function showStatusCard(title, note) {
@@ -39,8 +39,14 @@ function renderCard(index) {
     document.getElementById('card-media-title').classList.toggle('hidden', isTextCard);
     document.getElementById('card-title').textContent = c.title;
     document.getElementById('card-media-title').textContent = c.title;
+    let displayNote = c.note || '';
+    if (c.showPhoto && displayNote) {
+        const sepIdx = displayNote.indexOf(' — ');
+        displayNote = sepIdx !== -1 ? displayNote.slice(sepIdx + 3).trim() : '';
+    }
+    document.getElementById('card-note-wrap').classList.toggle('hidden', c.showPhoto && !displayNote);
     document.getElementById('card-note-wrap').classList.toggle('min-h-[220px]', isTextCard);
-    typeCardNote(c.note, isTextCard && c.note && c.note !== 'Decrypting your 12-Box Vault...');
+    typeCardNote(displayNote, isTextCard && displayNote && displayNote !== 'Decrypting your 12-Box Vault...');
     document.getElementById('card-duration').textContent = c.duration || '0:00';
     // Toggle media/link players and bind decrypted Blob URLs with lazy loader
     const photoWrap = document.getElementById('card-photo-wrap');
@@ -272,7 +278,12 @@ $(document).ready(async function () {
             let allItems = [];
             await Promise.all(inboxBoxes.map(async (bx) => {
                 const k = keyMap[bx.boxCode];
-                if (!k) { console.warn('[Unlock] Missing aesKey for box:', bx.boxCode); return; }
+                if (!k) {
+                    console.warn('[Unlock] Missing aesKey, purging box:', bx.boxCode);
+                    fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: bx.boxCode }) }).catch(() => { });
+                    if (SurpriseBoxClient.purgeBoxData) SurpriseBoxClient.purgeBoxData(bx.boxCode).catch(() => { });
+                    return;
+                }
                 try {
                     const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
                     const st = await stRes.json();

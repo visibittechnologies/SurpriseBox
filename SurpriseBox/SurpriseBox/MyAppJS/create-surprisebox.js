@@ -64,8 +64,8 @@
                 return;
             }
             const caption = ($('#txtMediaCaption').val() || '').trim();
-            if (caption.length > 200) {
-                $('#lblSealError').text('Caption cannot exceed 200 characters.').removeClass('hidden');
+            if (caption.length > 80) {
+                $('#lblSealError').text('Caption cannot exceed 80 characters.').removeClass('hidden');
                 return;
             }
             content = SurpriseBoxClient.formatFileSummary(file, caption);

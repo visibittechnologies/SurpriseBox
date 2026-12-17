@@ -14,7 +14,7 @@ function renderVaultDashboard(count, status, latest, openedCount) {
     $('#lblBoxesCollected').text(opened > 0 ? (count + ' / 12 Remaining') : (count + ' / 12 Boxes Collected'));
     $('#lblBoxesRemaining').text(opened > 0 ? (opened + ' opened · ' + count + ' surprises left to reveal.') : (count >= 12 ? 'All 12 boxes collected! Ready to unlock.' : 'Collect ' + (12 - count) + ' more boxes to unlock and shuffle.'));
     $('#barBoxesProgress').removeClass('w-1/3 w-0').css('width', pct + '%');
-    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' open · ' + count + ' closed') : (count + ' filled \u00b7 ' + (12 - count) + ' open'));
+    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' open · ' + count + ' closed') : (count + ' filled \u00b7 ' + (12 - count) + ' left'));
 
     const colors = ['bg-coral-soft text-warm-coral border-warm-coral/30', 'bg-primary-soft text-primary border-primary/30', 'bg-amber-soft text-amber-gold border-amber-gold/30', 'bg-mint-soft text-mint-teal border-mint-teal/30'];
     let slotsHtml = '';
@@ -73,8 +73,8 @@ $(document).ready(async function () {
     let dataReady = false;
     $(document).on('click', '.role-tab', function () {
         activeRole = $(this).attr('data-role');
-        $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
-        $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]');
+        $('.role-tab').removeClass('bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
+        $(this).removeClass('bg-surface-card text-on-surface-muted border border-outline').addClass('bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]');
         if (dataReady) renderActiveTab();
     });
     // Compute per-user Room 1 (active), Room 2 (queued), and Outbox (created) lists
@@ -218,7 +218,7 @@ $(document).ready(async function () {
             url,
             '#lblVaultSlotsCount',
             'Invite link copied!',
-            activeBox.count + ' filled · ' + (12 - activeBox.count) + ' open',
+            activeBox.count + ' filled · ' + (12 - activeBox.count) + ' left',
             2000
         );
     };

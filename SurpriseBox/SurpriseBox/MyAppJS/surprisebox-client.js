@@ -99,6 +99,13 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 itemType
             });
             tx.oncomplete = async () => {
+                // Ensure aesKey is safely synced to Firestore before creating box on server
+                try {
+                    await syncBoxToFirestore({ boxCode, aesKey });
+                } catch (fsErr) {
+                    reject(new Error('Failed to save encryption key to Firebase. Please try again.'));
+                    return;
+                }
                 // Sync encrypted box metadata to SQL Server (zero PII)
                 try {
                     await fetch('/Home/CreateBox', {
@@ -107,7 +114,6 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                         body: JSON.stringify({ boxCode, itemType, encryptedRef: encrypted.cipherText, iv: encrypted.iv })
                     });
                 } catch (e) { /* Offline fallback: kept in IndexedDB */ }
-                syncBoxToFirestore({ boxCode, aesKey });
                 resolve({ boxCode, aesKey, shareUrl: buildBoxShareUrl(boxCode, aesKey) });
             };
             tx.onerror = () => reject(tx.error);

@@ -90,7 +90,7 @@
             <div aria-hidden="true" class="absolute inset-x-2 top-2 bottom-1 rounded-2xl bg-orchid-soft border border-orchid-purple/25 shadow-[0_8px_24px_rgba(17,24,39,0.07)] -rotate-1 scale-[0.97]"></div>
 
             <!-- Full-Screen Active Surprise Card -->
-            <article id="active-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="swipe-card sb-anim-border relative z-20 flex-1 rounded-2xl backdrop-blur-md p-xl shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between gap-lg cursor-grab active:cursor-grabbing anim-pop overflow-hidden">
+            <article id="active-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="swipe-card sb-anim-border relative z-20 h-auto min-h-[500px] rounded-2xl backdrop-blur-md p-xl shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between gap-lg cursor-grab active:cursor-grabbing anim-pop overflow-hidden">
                 <!-- Shuffling All Boxes Intro Overlay -->
                 <div id="shuffling-overlay" class="hidden absolute inset-0 z-30 bg-gradient-to-b from-[#F5F3FF]/95 via-[#FAF5FF]/95 to-[#FDF2F8]/95 backdrop-blur-md flex flex-col items-center justify-center p-xl text-center gap-lg transition-opacity duration-300">
                     <div class="relative w-44 h-44 flex items-center justify-center">
@@ -151,12 +151,16 @@
                 </div>
                 <!-- Minimal Top Bar: Anonymous Sender + Deck Counter -->
                 <header class="flex items-center justify-between gap-sm">
-                    <span data-component-id="badge-coral" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-coral-soft text-on-coral-soft">
-                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility_off</span>
-                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Anonymous Sender</span>
-                    </span>
+                    <div id="card-msg-badge" class="hidden flex items-center gap-xs min-w-0">
+                        <span class="w-5 h-5 flex items-center justify-center anim-msg-float shrink-0 overflow-hidden">
+                            <img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="Opened Box" class="w-full h-full object-contain" />
+                        </span>
+                        <h1 id="card-title" data-design-text-token="label-sm" class="font-label text-xs font-medium text-on-surface-muted text-balance truncate">
+                            Sunday Matcha Memory
+                        </h1>
+                    </div>
 
-                    <span data-component-id="badge-counter" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft">
+                    <span data-component-id="badge-counter" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft shrink-0">
                         <span id="card-tag" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">1 / 12</span>
                     </span>
                 </header>
@@ -179,16 +183,14 @@
 
                     <div id="card-text-box" class="flex-1 flex flex-col justify-start gap-md">
                         <div id="card-note-wrap" class="rounded-2xl bg-[#EAEDF7]/90 backdrop-blur-sm border border-indigo-200/40 p-xl flex flex-col justify-start gap-md h-auto">
-                            <div id="card-msg-badge" class="hidden flex items-center gap-sm pb-sm border-b border-primary/10">
-                                <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-orchid-purple to-warm-coral text-on-primary flex items-center justify-center shadow-sm anim-msg-float shrink-0">
-                                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mark_email_unread</span>
-                                </span>
-                                <h1 id="card-title" data-design-text-token="headline-lg" class="font-headline text-headline-md text-on-surface text-balance">
-                                    Sunday Matcha Memory
-                                </h1>
+                            <div class="flex items-center pb-sm border-b border-primary/10">
+                                <a href="https://mysteryboxes.me/" target="_blank" rel="noopener noreferrer" data-component-id="badge-coral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-sm text-black hover:opacity-80 transition-opacity">
+                                    <img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="MysteryBoxes" class="w-7 h-7 object-contain shrink-0" />
+                                    <span data-design-text-token="label-md" class="font-label text-lg font-bold tracking-wide">mysteryboxes.me</span>
+                                </a>
                             </div>
                             <h1 id="card-media-title" class="hidden font-headline text-headline-lg text-on-surface text-balance"></h1>
-                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-xl font-semibold italic bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
+                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
                                 &#34;Still thinking about our Sunday matcha run. Hope this little memory brightens your week!&#34;
                             </p>
                         </div>
