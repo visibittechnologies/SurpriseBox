@@ -260,26 +260,33 @@ $(document).ready(async function () {
             if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.getSharedBoxKey) {
                 await Promise.all(inboxBoxes.filter(bx => !keyMap[bx.boxCode]).map(async (bx) => {
                     const sk = await SurpriseBoxClient.getSharedBoxKey(bx.boxCode).catch(() => null);
-                    if (sk) keyMap[bx.boxCode] = sk;
+                    if (sk) {
+                        keyMap[bx.boxCode] = sk;
+                        if (SurpriseBoxClient.saveBoxMeta) {
+                            SurpriseBoxClient.saveBoxMeta(bx.boxCode, sk).catch(() => { });
+                        }
+                    }
                 }));
             }
 
             let allItems = [];
             await Promise.all(inboxBoxes.map(async (bx) => {
                 const k = keyMap[bx.boxCode];
-                if (!k) return;
+                if (!k) { console.warn('[Unlock] Missing aesKey for box:', bx.boxCode); return; }
                 try {
                     const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
                     const st = await stRes.json();
-                    if (st && st.success && Array.isArray(st.items)) {
+                    if (st && st.success && Array.isArray(st.items) && st.items.length > 0) {
                         const decryptedBoxItems = await SurpriseBoxClient.decryptServerBoxItems(k, st.items);
                         decryptedBoxItems.forEach(obj => {
                             obj._boxCode = bx.boxCode;
                             obj._aesKey = k;
                             allItems.push(obj);
                         });
+                    } else {
+                        console.warn('[Unlock] Box not unlocked or empty items:', bx.boxCode, st);
                     }
-                } catch (e) { }
+                } catch (e) { console.warn('[Unlock] Failed to load/decrypt box:', bx.boxCode, e); }
             }));
             // Fisher-Yates shuffle across all 12 Inbox boxes
             for (let i = allItems.length - 1; i > 0; i--) {
