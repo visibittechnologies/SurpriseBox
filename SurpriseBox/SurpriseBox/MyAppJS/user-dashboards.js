@@ -24,7 +24,7 @@ function renderVaultDashboard(count, status, latest, openedCount) {
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="' + logoBaseUrl + 'Mysterybox-logo.png" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
         } else if (i < opened + count) {
             const cls = colors[i % colors.length];
-            const boxLogoFile = (status === 'UNLOCKED' && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
+            const boxLogoFile = (status === 'UNLOCKED' && count >= 12 && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + boxLogoFile + '" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
         } else {
             slotsHtml += '<button type="button" onclick="window.location.href=\'' + createUrl + '\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
@@ -163,22 +163,38 @@ $(document).ready(async function () {
         }
     } catch (e) { if (localBoxes.length === 0) applyBoxes([]); }
 
-    // 3. One-time per-session Firestore key restore only if any active box is missing aesKey
-    const fsSyncKey = 'sb_fs_synced_' + (window.SB_ANON_SEED || '');
-    if (mergedBoxes.some(b => !b.aesKey) && !sessionStorage.getItem(fsSyncKey) && window.SurpriseBoxClient && SurpriseBoxClient.syncFromFirestore) {
-        sessionStorage.setItem(fsSyncKey, '1');
-        const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
-        if (synced.length > 0) {
-            const syncedMap = {};
-            synced.forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
-            mergedBoxes.forEach(b => {
-                if (!b.aesKey && syncedMap[b.boxCode]) {
-                    b.aesKey = syncedMap[b.boxCode];
-                    SurpriseBoxClient.saveBoxMeta(b.boxCode, b.aesKey).catch(() => { });
+    // 3. Non-blocking background Firestore key sync into IndexedDB only for boxes missing aesKey
+    if (mergedBoxes.some(b => !b.aesKey) && window.SurpriseBoxClient) {
+        (async function syncMissingKeysInBackground() {
+            let updated = false;
+            if (SurpriseBoxClient.syncFromFirestore) {
+                const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
+                if (synced.length > 0) {
+                    const syncedMap = {};
+                    synced.forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
+                    mergedBoxes.forEach(b => {
+                        if (!b.aesKey && syncedMap[b.boxCode]) {
+                            b.aesKey = syncedMap[b.boxCode];
+                            updated = true;
+                        }
+                    });
                 }
-            });
-            renderActiveTab();
-        }
+            }
+            const stillMissing = mergedBoxes.filter(b => !b.aesKey);
+            if (stillMissing.length > 0 && SurpriseBoxClient.getSharedBoxKey) {
+                await Promise.all(stillMissing.map(async (b) => {
+                    const sk = await SurpriseBoxClient.getSharedBoxKey(b.boxCode).catch(() => null);
+                    if (sk) {
+                        b.aesKey = sk;
+                        updated = true;
+                        if (SurpriseBoxClient.saveBoxMeta) {
+                            SurpriseBoxClient.saveBoxMeta(b.boxCode, sk).catch(() => { });
+                        }
+                    }
+                }));
+            }
+            if (updated) renderActiveTab();
+        })();
     }
 
     function renderBoxSelector() { $('#boxSelectorRow').addClass('hidden').empty(); }
