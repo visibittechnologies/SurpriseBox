@@ -10,13 +10,14 @@ function typeCardNote(text, animate) {
     const el = document.getElementById('card-note');
     if (!animate || !text) { el.textContent = text || ''; return; }
     el.textContent = '';
+    const chars = Array.from(text);
     let pos = 0;
     const cursor = document.createElement('span');
     cursor.className = 'sb-cursor';
     el.appendChild(cursor);
     typewriterTimer = setInterval(() => {
-        if (pos < text.length) {
-            cursor.insertAdjacentText('beforebegin', text.charAt(pos++));
+        if (pos < chars.length) {
+            cursor.insertAdjacentText('beforebegin', chars[pos++]);
         } else {
             clearInterval(typewriterTimer);
             typewriterTimer = null;
@@ -41,7 +42,7 @@ function renderCard(index) {
     document.getElementById('card-media-title').textContent = c.title;
     let displayNote = c.note || '';
     if (c.showPhoto && displayNote) {
-        const sepIdx = displayNote.indexOf(' — ');
+        const sepIdx = displayNote.indexOf(' — ') !== -1 ? displayNote.indexOf(' — ') : displayNote.indexOf(' - ');
         displayNote = sepIdx !== -1 ? displayNote.slice(sepIdx + 3).trim() : '';
     }
     document.getElementById('card-note-wrap').classList.toggle('hidden', c.showPhoto && !displayNote);
@@ -214,22 +215,45 @@ $('#btnShareWhatsApp, #btnShareInstagram').on('click', async function () {
     ctx.font = 'bold 52px sans-serif';
     ctx.fillText(c.title || 'Mystery Secret', 540, 640);
 
-    ctx.fillStyle = '#374151';
-    ctx.font = '44px sans-serif';
-    const words = (c.note || '').split(/\s+/);
-    let line = '', y = 740;
-    for (const w of words) {
-        const test = line ? line + ' ' + w : w;
-        if (ctx.measureText(test).width > 780) {
-            ctx.fillText(line, 540, y);
-            line = w;
-            y += 62;
-            if (y > 1380) break;
-        } else {
-            line = test;
+    if (c.showPhoto && c.mediaUrl) {
+        let imgBottom = 700;
+        await new Promise(resolve => {
+            const pic = new Image();
+            pic.onload = () => {
+                const scale = Math.min(760 / pic.width, 560 / pic.height);
+                const w = pic.width * scale, h = pic.height * scale;
+                ctx.drawImage(pic, 540 - w / 2, 700, w, h);
+                imgBottom = 700 + h;
+                resolve();
+            };
+            pic.onerror = resolve;
+            pic.src = c.mediaUrl;
+        });
+        const sep = (c.note || '').indexOf(' — ');
+        const caption = sep !== -1 ? c.note.slice(sep + 3).trim() : '';
+        if (caption) {
+            ctx.fillStyle = '#374151';
+            ctx.font = '38px sans-serif';
+            ctx.fillText(caption, 540, Math.min(imgBottom + 65, 1440), 780);
         }
+    } else {
+        ctx.fillStyle = '#374151';
+        ctx.font = '44px sans-serif';
+        const words = (c.note || '').split(/\s+/);
+        let line = '', y = 740;
+        for (const w of words) {
+            const test = line ? line + ' ' + w : w;
+            if (ctx.measureText(test).width > 780) {
+                ctx.fillText(line, 540, y);
+                line = w;
+                y += 62;
+                if (y > 1380) break;
+            } else {
+                line = test;
+            }
+        }
+        if (line && y <= 1380) ctx.fillText(line, 540, y);
     }
-    if (line && y <= 1380) ctx.fillText(line, 540, y);
 
     const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
     const file = new File([blob], 'mystery-box-story.png', { type: 'image/png' });

@@ -180,5 +180,5 @@
             senderName: '@(Session["UserName"] ?? "")'
         };
     </script>
-    <script src="~/MyAppJS/create-surprisebox.js?v=20261217b"></script>
+    <script src="@Url.VersionedContent("~/MyAppJS/create-surprisebox.js")"></script>
 }

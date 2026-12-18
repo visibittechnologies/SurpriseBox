@@ -88,5 +88,5 @@
             anonSeed: '@(Session["AnonSeed"] ?? "anon-guest")'
         };
     </script>
-    <script src="~/MyAppJS/add-contribution.js?v=20261217b"></script>
+    <script src="@Url.VersionedContent("~/MyAppJS/add-contribution.js")"></script>
 }

@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
+using System.Web.Mvc;
 using System.Web.Security;
 using Newtonsoft.Json;
 
@@ -104,5 +106,25 @@ namespace SurpriseBox.Models
             return slug;
         }
   
+    }
+
+    public static class UrlHelperExtensions
+    {
+        public static string VersionedContent(this UrlHelper url, string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            try
+            {
+                var physicalPath = HttpContext.Current?.Server.MapPath(path);
+                var version = (physicalPath != null && File.Exists(physicalPath))
+                    ? File.GetLastWriteTimeUtc(physicalPath).Ticks.ToString()
+                    : DateTime.UtcNow.Ticks.ToString();
+                return url.Content(path) + "?v=" + version;
+            }
+            catch
+            {
+                return url.Content(path) + "?v=" + DateTime.UtcNow.Ticks;
+            }
+        }
     }
 }
