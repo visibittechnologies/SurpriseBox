@@ -197,18 +197,6 @@ BEGIN
             viewed_at = ISNULL(viewed_at, GETDATE())
         WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
 
-        -- Promote only 1 (oldest) QUEUED box per sender to ACTIVE for the next 12-box cycle
-        ;WITH NextPerSender AS (
-            SELECT p.box_id, ROW_NUMBER() OVER (PARTITION BY b.creator_anon_hash ORDER BY p.joined_at ASC) AS rn
-            FROM [dbo].[tbl_box_participants] p
-            INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-            WHERE p.anon_hash = @anon_hash AND p.inbox_state = 'QUEUED'
-        )
-        UPDATE p SET p.inbox_state = 'ACTIVE'
-        FROM [dbo].[tbl_box_participants] p
-        INNER JOIN NextPerSender n ON p.box_id = n.box_id
-        WHERE p.anon_hash = @anon_hash AND n.rn = 1;
-
         -- Expire & wipe box ciphertext once all participants have viewed
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants]
@@ -222,6 +210,28 @@ BEGIN
             UPDATE [dbo].[tbl_boxes] SET status = 'EXPIRED' WHERE box_id = @target_box_id;
             UPDATE [dbo].[tbl_box_participants] SET encrypted_ref = '', iv = '' WHERE box_id = @target_box_id;
             DELETE FROM [dbo].[tbl_media_blobs] WHERE box_code = @box_code;
+        END
+
+        -- Permanently remove opened box entry for this participant
+        DELETE FROM [dbo].[tbl_box_participants]
+        WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
+
+        -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 (ACTIVE) is completely empty
+        IF NOT EXISTS (
+            SELECT 1 FROM [dbo].[tbl_box_participants]
+            WHERE anon_hash = @anon_hash AND ISNULL(inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(has_viewed, 0) = 0
+        )
+        BEGIN
+            ;WITH NextPerSender AS (
+                SELECT p.box_id, ROW_NUMBER() OVER (PARTITION BY b.creator_anon_hash ORDER BY p.joined_at ASC) AS rn
+                FROM [dbo].[tbl_box_participants] p
+                INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+                WHERE p.anon_hash = @anon_hash AND p.inbox_state = 'QUEUED'
+            )
+            UPDATE p SET p.inbox_state = 'ACTIVE'
+            FROM [dbo].[tbl_box_participants] p
+            INNER JOIN NextPerSender n ON p.box_id = n.box_id
+            WHERE p.anon_hash = @anon_hash AND n.rn = 1;
         END
 
         SELECT 'OK' AS result_code;

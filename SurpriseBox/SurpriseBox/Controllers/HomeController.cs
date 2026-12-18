@@ -61,6 +61,22 @@ namespace SurpriseBox.Controllers
             return View();
         }
 
+        [HttpPost]
+        public ActionResult UpdateGender(string gender)
+        {
+            var allowed = new HashSet<string> { "Male", "Female", "Other", "Prefer not to say" };
+            if (string.IsNullOrEmpty(gender) || !allowed.Contains(gender))
+                return Json(new { success = false, message = "Invalid gender." });
+
+            var anonHash = Session["AnonSeed"] as string;
+            if (string.IsNullOrEmpty(anonHash))
+                return Json(new { success = false, message = "Session expired." });
+
+            BAL.Account.SaveAnonUser(anonHash, gender);
+            Session["UserGender"] = gender;
+            return Json(new { success = true });
+        }
+
         #region SurpriseBox API Endpoints (BAL -> proc_box_manager + SignalR)
         // Shared guard to enforce max encrypted payload length on CreateBox and JoinBox
         private bool IsEncryptedPayloadExceedingLimit(string encryptedRef)

@@ -191,7 +191,7 @@
                             </div>
                             <h1 id="card-media-title" class="hidden font-headline text-headline-lg text-on-surface text-balance"></h1>
                             <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
-                                &#34;Still thinking about our Sunday matcha run. Hope this little memory brightens your week!&#34;
+                                Please wait... Unwrapping your Mystery Box surprises! &#10024;
                             </p>
                         </div>
                     </div>
@@ -267,6 +267,32 @@
                         ov.style.opacity = '0';
                         setTimeout(function () { ov.classList.add('hidden'); }, 300);
                     }, 1500);
+                })();
+            </script>
+
+            <style>
+                #active-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+                @@media print { body { display: none !important; } }
+            </style>
+            <script>
+                (function () {
+                    var card = document.getElementById('active-card');
+                    if (!card) return;
+                    card.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+                    window.addEventListener('blur', function () { card.style.filter = 'blur(18px)'; });
+                    window.addEventListener('focus', function () { card.style.filter = ''; });
+                    document.addEventListener('visibilitychange', function () {
+                        card.style.filter = document.hidden ? 'blur(18px)' : '';
+                    });
+                    document.addEventListener('keyup', function (e) {
+                        if (e.key === 'PrintScreen') {
+                            card.style.filter = 'blur(18px)';
+                            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('').catch(function () { });
+                        }
+                    });
+                    document.addEventListener('keydown', function (e) {
+                        if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S')) e.preventDefault();
+                    });
                 })();
             </script>
 

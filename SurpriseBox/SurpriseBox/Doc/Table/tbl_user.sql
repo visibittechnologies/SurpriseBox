@@ -15,6 +15,7 @@ BEGIN
         [is_deleted] [bit] NOT NULL DEFAULT(0),
         [created_date] [datetime] NOT NULL DEFAULT(GETDATE()),
         [fcm_token] [nvarchar](512) NULL,
+        [gender] [nvarchar](32) NULL,
         CONSTRAINT [PK_tbl_user] PRIMARY KEY CLUSTERED ([user_id] ASC),
         CONSTRAINT [UQ_tbl_user_anon_hash] UNIQUE NONCLUSTERED ([anon_hash] ASC)
     )

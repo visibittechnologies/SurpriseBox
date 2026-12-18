@@ -14,7 +14,7 @@ function renderVaultDashboard(count, status, latest, openedCount) {
     $('#lblBoxesCollected').text(opened > 0 ? (count + ' / 12 Remaining') : (count + ' / 12 Boxes Collected'));
     $('#lblBoxesRemaining').text(opened > 0 ? (opened + ' opened · ' + count + ' surprises left to reveal.') : (count >= 12 ? 'All 12 boxes collected! Ready to unlock.' : 'Collect ' + (12 - count) + ' more boxes to unlock and shuffle.'));
     $('#barBoxesProgress').removeClass('w-1/3 w-0').css('width', pct + '%');
-    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' open · ' + count + ' closed') : (count + ' filled \u00b7 ' + (12 - count) + ' left'));
+    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' Opened \u00b7 ' + count + ' Close') : (count + ' filled \u00b7 ' + (12 - count) + ' left'));
 
     const colors = ['bg-coral-soft text-warm-coral border-warm-coral/30', 'bg-primary-soft text-primary border-primary/30', 'bg-amber-soft text-amber-gold border-amber-gold/30', 'bg-mint-soft text-mint-teal border-mint-teal/30'];
     let slotsHtml = '';
@@ -169,6 +169,7 @@ $(document).ready(async function () {
             let updated = false;
             if (SurpriseBoxClient.syncFromFirestore) {
                 const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
+                const activeCodes = new Set(mergedBoxes.map(b => b.boxCode));
                 if (synced.length > 0) {
                     const syncedMap = {};
                     synced.forEach(b => { syncedMap[b.boxCode] = b.aesKey; });
@@ -178,6 +179,10 @@ $(document).ready(async function () {
                             updated = true;
                         }
                     });
+                    // Remove any old/opened Firestore boxes that are no longer active on server
+                    if (SurpriseBoxClient.purgeBoxData) {
+                        synced.filter(b => !activeCodes.has(b.boxCode)).forEach(b => SurpriseBoxClient.purgeBoxData(b.boxCode).catch(() => { }));
+                    }
                 }
             }
             const stillMissing = mergedBoxes.filter(b => !b.aesKey);

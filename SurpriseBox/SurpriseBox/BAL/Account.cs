@@ -178,14 +178,15 @@ namespace SurpriseBox.BAL
 
         #region Google Auth & Profile Methods
         // Save or update only anonymous SHA-256 hash in tbl_user (zero PII)
-        public static DataTable SaveAnonUser(string anonHash)
+        public static DataTable SaveAnonUser(string anonHash, string gender = null)
         {
             DataTable dt = new DataTable();
             try
             {
                 SqlParameter[] parameters = new SqlParameter[]
                 {
-                    new SqlParameter("@anon_hash", anonHash ?? "")
+                    new SqlParameter("@anon_hash", anonHash ?? ""),
+                    new SqlParameter("@gender", (object)gender ?? DBNull.Value)
                 };
                 dt = MySqlHelper.ExecuteDataTable("proc_save_anon_user", parameters);
             }

@@ -1,5 +1,5 @@
 let cards = [
-    { title: 'Loading Surprises...', note: 'Decrypting your 12-Box Vault...', duration: '0:00', showPhoto: false, showAudio: false }
+    { title: 'Opening Your Vault...', note: 'Please wait... Unwrapping your Mystery Box surprises! ✨', duration: '0:00', showPhoto: false, showAudio: false }
 ];
 let idx = 0;
 const cardEl = document.getElementById('active-card');

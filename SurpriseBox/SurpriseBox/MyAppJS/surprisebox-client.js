@@ -222,16 +222,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return new Promise((resolve, reject) => {
             const tx = db.transaction(["boxes", "items"], "readwrite");
             const boxStore = tx.objectStore("boxes");
-            const getReq = boxStore.get(boxCode);
-            getReq.onsuccess = () => {
-                if (getReq.result) {
-                    const updated = getReq.result;
-                    updated.aesKey = "";
-                    updated.status = "EXPIRED";
-                    updated.hasViewed = true;
-                    boxStore.put(updated);
-                }
-            };
+            boxStore.delete(boxCode);
             const itemIndex = tx.objectStore("items").index("boxCode");
             const cursorReq = itemIndex.openCursor(IDBKeyRange.only(boxCode));
             cursorReq.onsuccess = (e) => {
