@@ -31,7 +31,7 @@ namespace SurpriseBox.Controllers
                 if (!string.IsNullOrEmpty(fromName))
                 {
                     ViewBag.OgTitle = fromName + " sent you a Mystery Box!";
-                    ViewBag.OgDescription = "Open this mystery box, send your anonymous surprise back & unlock 12 secrets together!";
+                    ViewBag.OgDescription = "Open this mystery box, send your anonymous surprise back & unlock 9 secrets together!";
                 }
             }
 

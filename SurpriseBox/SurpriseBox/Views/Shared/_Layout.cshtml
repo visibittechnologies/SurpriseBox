@@ -6,7 +6,7 @@
     <title>@ViewBag.Title - Mystery Box</title>
     @{
         var ogTitle = (ViewBag.OgTitle as string) ?? "Mystery Box &mdash; Send a mystery. Unlock 12 surprises.";
-        var ogDesc = (ViewBag.OgDescription as string) ?? "Open this mystery box, send your anonymous surprise back & unlock 12 secrets together!";
+        var ogDesc = (ViewBag.OgDescription as string) ?? "Open this mystery box, send your anonymous surprise back & unlock 9 secrets together!";
         var baseUrl = (Request != null && Request.Url != null) ? (Request.Url.Scheme + "://" + Request.Url.Authority) : "";
         var ogImage = (ViewBag.OgImage as string) ?? (baseUrl + Url.Content("~/Content/Logo/surprise-2-50kb.jpeg"));
         var ogUrl = (ViewBag.OgUrl as string) ?? ((Request != null && Request.Url != null) ? Request.Url.AbsoluteUri : "");

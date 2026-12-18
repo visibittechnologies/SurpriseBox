@@ -1,4 +1,4 @@
-// Render live X/12 vault progress, dynamic 12 slots, and unlock button
+// Render live X/9 vault progress, dynamic 9 slots, and unlock button
 var urlParams = new URLSearchParams(window.location.search);
 let activeRole = (urlParams.get('tab') || '').toUpperCase() === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
 
@@ -9,22 +9,22 @@ function renderVaultDashboard(count, status, latest, openedCount) {
     const unlockUrl = cfg.unlockUrl || '/Home/UnlockAnimation';
 
     const opened = openedCount || 0;
-    const totalInCycle = Math.min(12, count + opened);
-    const pct = Math.min(100, Math.round((totalInCycle / 12) * 100));
-    $('#lblBoxesCollected').text(opened > 0 ? (count + ' / 12 Remaining') : (count + ' / 12 Boxes Collected'));
-    $('#lblBoxesRemaining').text(opened > 0 ? (opened + ' opened · ' + count + ' surprises left to reveal.') : (count >= 12 ? 'All 12 boxes collected! Ready to unlock.' : 'Collect ' + (12 - count) + ' more boxes to unlock and shuffle.'));
+    const totalInCycle = Math.min(9, count + opened);
+    const pct = Math.min(100, Math.round((totalInCycle / 9) * 100));
+    $('#lblBoxesCollected').text(opened > 0 ? (count + ' / 9 Remaining') : (count + ' / 9 Boxes Collected'));
+    $('#lblBoxesRemaining').text(opened > 0 ? (opened + ' opened · ' + count + ' surprises left to reveal.') : (count >= 9 ? 'All 9 boxes collected! Ready to unlock.' : 'Collect ' + (9 - count) + ' more boxes to unlock and shuffle.'));
     $('#barBoxesProgress').removeClass('w-1/3 w-0').css('width', pct + '%');
-    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' Opened \u00b7 ' + count + ' Close') : (count + ' filled \u00b7 ' + (12 - count) + ' left'));
+    $('#lblVaultSlotsCount').text(opened > 0 ? (opened + ' Opened \u00b7 ' + count + ' Close') : (count + ' filled \u00b7 ' + (9 - count) + ' left'));
 
     const colors = ['bg-coral-soft text-warm-coral border-warm-coral/30', 'bg-primary-soft text-primary border-primary/30', 'bg-amber-soft text-amber-gold border-amber-gold/30', 'bg-mint-soft text-mint-teal border-mint-teal/30'];
     let slotsHtml = '';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 9; i++) {
         if (i < opened) {
             const cls = colors[i % colors.length];
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="' + logoBaseUrl + 'Mysterybox-logo.png" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
         } else if (i < opened + count) {
             const cls = colors[i % colors.length];
-            const boxLogoFile = (status === 'UNLOCKED' && count >= 12 && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
+            const boxLogoFile = (status === 'UNLOCKED' && count >= 9 && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + boxLogoFile + '" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
         } else {
             slotsHtml += '<button type="button" onclick="window.location.href=\'' + createUrl + '\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
@@ -42,7 +42,7 @@ function renderVaultDashboard(count, status, latest, openedCount) {
             .addClass('cursor-not-allowed bg-surface text-on-surface-muted opacity-70')
             .off('click')
             .find('span:last').text('Viewed & Expired');
-    } else if (activeRole !== 'OUTBOX' && (count >= 12 || status === 'UNLOCKED')) {
+    } else if (activeRole !== 'OUTBOX' && (count >= 9 || status === 'UNLOCKED')) {
         $unlockBtn
             .prop('disabled', false)
             .removeClass('cursor-not-allowed bg-surface text-on-surface-muted opacity-70')
@@ -87,12 +87,12 @@ $(document).ready(async function () {
     // Render Vault Dashboard for the active tab (Room 1, Room 2, or Outbox)
     function renderActiveTab() {
         const list = getTabBoxes(activeRole);
-        let count = Math.min(list.length, 12);
+        let count = Math.min(list.length, 9);
         let openedCount = 0;
         let cycleCodes = SurpriseBoxClient.getUnlockCycle();
         if (activeRole === 'INBOX') {
-            if (list.length >= 12) {
-                cycleCodes = list.slice(0, 12).map(b => b.boxCode);
+            if (list.length >= 9) {
+                cycleCodes = list.slice(0, 9).map(b => b.boxCode);
                 SurpriseBoxClient.setUnlockCycle(cycleCodes);
             } else if (cycleCodes.length > 0 && dataReady) {
                 const unviewedSet = new Set(list.map(b => b.boxCode));
@@ -105,7 +105,7 @@ $(document).ready(async function () {
                 }
             }
         }
-        const status = (activeRole === 'INBOX' && (count >= 12 || openedCount > 0)) ? 'UNLOCKED' : 'LOCKED';
+        const status = (activeRole === 'INBOX' && (count >= 9 || openedCount > 0)) ? 'UNLOCKED' : 'LOCKED';
         activeBox = list.find(b => b.aesKey) || list[0] || null;
         $('#lblTabGridTitle').text(activeRole === 'OUTBOX' ? 'Outbox Boxes' : (activeRole === 'QUEUED' ? 'Room 2 (Queued Boxes)' : 'Room 1 Boxes'));
         renderVaultDashboard(count, status, activeBox, openedCount);
@@ -120,7 +120,7 @@ $(document).ready(async function () {
 
     function applyBoxes(list) {
         mergedBoxes = (list || []).filter(b => !b.hasViewed && b.status !== 'EXPIRED');
-        $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length);
+        $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 9).length);
         dataReady = true;
         renderActiveTab();
     }
@@ -232,14 +232,14 @@ $(document).ready(async function () {
             url,
             '#lblVaultSlotsCount',
             'Invite link copied!',
-            activeBox.count + ' filled · ' + (12 - activeBox.count) + ' left',
+            activeBox.count + ' filled · ' + (9 - activeBox.count) + ' left',
             2000
         );
     };
 
     // Wire Reply to Pending modal sheet with live locked boxes
     function renderPendingModal() {
-        const pending = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12);
+        const pending = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 9);
         if (pending.length === 0) {
             $('#pendingBoxesList').html(
                 '<div class="rounded-lg bg-surface p-lg text-center flex flex-col gap-sm">' +
@@ -255,7 +255,7 @@ $(document).ready(async function () {
             html += '<div class="rounded-lg bg-surface p-md border border-outline-subtle flex flex-col gap-sm">' +
                 '<div class="flex items-center justify-between">' +
                 '<span class="font-mono text-mono-sm text-on-surface font-semibold">' + b.boxCode + '</span>' +
-                '<span class="font-label text-label-sm px-sm py-xs rounded-full bg-amber-soft text-on-amber-soft">' + b.count + ' / 12 Filled</span>' +
+                '<span class="font-label text-label-sm px-sm py-xs rounded-full bg-amber-soft text-on-amber-soft">' + b.count + ' / 9 Filled</span>' +
                 '</div>' +
                 '<div class="grid grid-cols-2 gap-sm">' +
                 '<button type="button" data-copy-idx="' + i + '" class="btn-pending-copy rounded-md bg-surface-card border border-outline px-sm py-xs font-label text-label-sm text-on-surface hover:border-primary">Copy Invite Link</button>' +
@@ -274,7 +274,7 @@ $(document).ready(async function () {
         $('#pendingBoxesModal').addClass('hidden');
     });
     $(document).on('click', '.btn-pending-copy', async function () {
-        const pending = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12);
+        const pending = mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 9);
         const idx = parseInt($(this).attr('data-copy-idx'), 10);
         const b = pending[idx];
         if (!b) return;
@@ -282,11 +282,11 @@ $(document).ready(async function () {
         await SurpriseBoxClient.copyTextToClipboardWithFeedback(url, this, 'Copied!', 'Copy Invite Link', 1800);
     });
 
-    // Real-time SignalR listener for live X/12 updates and 12/12 unlock
+    // Real-time SignalR listener for live X/9 updates and 9/9 unlock
     if ($.connection && $.connection.surpriseBoxHub) {
         const hub = $.connection.surpriseBoxHub;
         hub.client.boxProgressUpdated = function (boxCode, newCount) {
-            const newStatus = newCount >= 12 ? 'UNLOCKED' : 'LOCKED';
+            const newStatus = newCount >= 9 ? 'UNLOCKED' : 'LOCKED';
             const target = mergedBoxes.find(b => b.boxCode === boxCode);
             if (target) {
                 target.count = newCount;
@@ -301,18 +301,18 @@ $(document).ready(async function () {
         hub.client.boxUnlocked = function (boxCode) {
             const target = mergedBoxes.find(b => b.boxCode === boxCode);
             if (target) {
-                target.count = 12;
+                target.count = 9;
                 target.status = 'UNLOCKED';
             }
             if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
-                SurpriseBoxClient.saveBoxMeta(boxCode, null, 12, 'UNLOCKED');
+                SurpriseBoxClient.saveBoxMeta(boxCode, null, 9, 'UNLOCKED');
             }
             if (activeBox && boxCode === activeBox.boxCode) {
-                activeBox.count = 12;
+                activeBox.count = 9;
                 activeBox.status = 'UNLOCKED';
-                renderVaultDashboard(12, 'UNLOCKED', activeBox);
+                renderVaultDashboard(9, 'UNLOCKED', activeBox);
             }
-            $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 12).length);
+            $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 9).length);
             renderBoxSelector();
         };
         hub.client.notificationReceived = function (boxCode, title, message) {

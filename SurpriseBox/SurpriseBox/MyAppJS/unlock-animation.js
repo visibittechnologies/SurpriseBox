@@ -241,8 +241,8 @@ $(document).ready(async function () {
             (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
             const allInbox = SurpriseBoxClient.filterRoom1Boxes(srv && srv.boxes);
             const cycleCodes = SurpriseBoxClient.getUnlockCycle();
-            let inboxBoxes = allInbox.slice(0, 12);
-            if (allInbox.length >= 12) {
+            let inboxBoxes = allInbox.slice(0, 9);
+            if (allInbox.length >= 9) {
                 SurpriseBoxClient.setUnlockCycle(inboxBoxes.map(b => b.boxCode));
             } else if (cycleCodes.length > 0) {
                 const cycleRemaining = allInbox.filter(b => cycleCodes.includes(b.boxCode));
@@ -250,11 +250,11 @@ $(document).ready(async function () {
                     inboxBoxes = cycleRemaining;
                 } else {
                     SurpriseBoxClient.setUnlockCycle([]);
-                    showStatusCard('Vault Locked (' + allInbox.length + ' / 12)', 'Collect all 12 boxes in Room 1 before shuffling & opening.');
+                    showStatusCard('Vault Locked (' + allInbox.length + ' / 9)', 'Collect all 9 boxes in Room 1 before shuffling & opening.');
                     return;
                 }
             } else {
-                showStatusCard('Vault Locked (' + allInbox.length + ' / 12)', 'Collect all 12 boxes in Room 1 before shuffling & opening.');
+                showStatusCard('Vault Locked (' + allInbox.length + ' / 9)', 'Collect all 9 boxes in Room 1 before shuffling & opening.');
                 return;
             }
 
@@ -344,7 +344,7 @@ $(document).ready(async function () {
         return;
     }
     if (SurpriseBoxClient.saveBoxMeta) {
-        await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, 12, 'UNLOCKED');
+        await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, 9, 'UNLOCKED');
     }
 
     function showExpiredCard(msg) {
@@ -400,6 +400,6 @@ $(document).ready(async function () {
             await SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(boxCode);
         } catch (e) { }
     } else {
-        showStatusCard('Vault Locked', 'Collect all 12 surprises or check your secret #key link.');
+        showStatusCard('Vault Locked', 'Collect all 9 surprises or check your secret #key link.');
     }
 });

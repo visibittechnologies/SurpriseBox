@@ -1,4 +1,4 @@
-// Load live X/12 box status and preserve ?box=...#key=... for AddContribution
+// Load live X/9 box status and preserve ?box=...#key=... for AddContribution
 $(document).ready(async function () {
     const cfg = window.SB_PAGE || {};
     const params = new URLSearchParams(window.location.search);
@@ -54,7 +54,7 @@ $(document).ready(async function () {
                 $('#lblIncomingBadge').text('This SurpriseBox link has expired');
                 $('#lblIncomingSlot').text('One-Time View Used');
                 $('#lblIncomingSlotStatus').text('Expired');
-                $('#lblIncomingDesc').text('You have already viewed this 12-Box reveal (or the 14-day link expired). Create a new box to play again!');
+                $('#lblIncomingDesc').text('You have already viewed this 9-Box reveal (or the 14-day link expired). Create a new box to play again!');
                 $('[role="progressbar"] > div').css('width', '100%');
                 $('#btnClaimOrAdd').attr('href', cfg.dashboardUrl || '/Home/Userdashboards').find('span:last').text('Back to Dashboard');
                 return;
@@ -63,33 +63,33 @@ $(document).ready(async function () {
             if (window.SurpriseBoxClient && aesKey) {
                 await SurpriseBoxClient.saveBoxMeta(boxCode, aesKey, data.count, data.status);
             }
-            if (data.status === 'UNLOCKED' || data.count >= 12) {
+            if (data.status === 'UNLOCKED' || data.count >= 9) {
                 window.location.href = (cfg.unlockUrl || '/Home/UnlockAnimation') + '?box=' + encodeURIComponent(boxCode) + hash;
                 return;
             }
             const nextSlot = data.count + 1;
-            const remaining = 12 - data.count;
-            const pct = Math.min(100, Math.round((data.count / 12) * 100));
+            const remaining = 9 - data.count;
+            const pct = Math.min(100, Math.round((data.count / 9) * 100));
             $('[role="progressbar"]').attr('aria-valuenow', data.count);
             $('[role="progressbar"] > div').css('width', pct + '%');
-            // Show user's personal Inbox count (X / 12) on badge & progress bar
+            // Show user's personal Inbox count (X / 9) on badge & progress bar
             let inboxCount = data.count;
             try {
                 const myRes = await fetch('/Home/GetMyBoxes');
                 const myData = await myRes.json();
                 if (myData && myData.success && Array.isArray(myData.boxes)) {
-                    inboxCount = Math.min(12, SurpriseBoxClient.filterRoom1Boxes(myData.boxes).length);
+                    inboxCount = Math.min(9, SurpriseBoxClient.filterRoom1Boxes(myData.boxes).length);
                 }
             } catch (e) { }
-            $('[data-component-id="badge-added"] span:last').text(inboxCount + ' / 12 Received');
-            $('#lblIncomingSlot').text('Surprise Box (' + inboxCount + '/12)');
-            $('.bg-gradient-to-r.from-primary').first().css('width', Math.min(100, Math.round((inboxCount / 12) * 100)) + '%');
+            $('[data-component-id="badge-added"] span:last').text(inboxCount + ' / 9 Received');
+            $('#lblIncomingSlot').text('Surprise Box (' + inboxCount + '/9)');
+            $('.bg-gradient-to-r.from-primary').first().css('width', Math.min(100, Math.round((inboxCount / 9) * 100)) + '%');
             $('#lblIncomingSlot').text('Surprise Box');
 
             if (data.hasContributed) {
                 $('#lblIncomingBadge').text('You already joined this vault!');
                 $('#lblIncomingSlotStatus').text('Contributed \u2713');
-                $('#lblIncomingDesc').text(data.count + ' of 12 secrets collected. Waiting for ' + remaining + ' more friends to unlock & shuffle.');
+                $('#lblIncomingDesc').text(data.count + ' of 9 secrets collected. Waiting for ' + remaining + ' more friends to unlock & shuffle.');
                 $('#btnClaimOrAdd').attr('href', cfg.dashboardUrl || '/Home/Userdashboards').find('span:last').text('View Live Vault Dashboard');
             } else {
                 $('#lblIncomingSlotStatus').text('Available');

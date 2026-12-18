@@ -65,7 +65,7 @@ BEGIN
             RETURN;
         END
 
-        IF (@count >= 12 OR @status = 'UNLOCKED')
+        IF (@count >= 9 OR @status = 'UNLOCKED')
         BEGIN
             ROLLBACK TRANSACTION;
             SELECT 'FULL' AS result_code, @count AS participant_count, @status AS status;
@@ -73,7 +73,7 @@ BEGIN
         END
 
         SET @count = @count + 1;
-        IF (@count >= 12) SET @status = 'UNLOCKED';
+        IF (@count >= 9) SET @status = 'UNLOCKED';
 
         -- Update existing claimed row or insert new participant secret
         IF EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @box_id AND anon_hash = @anon_hash AND item_type = 'claimed')

@@ -126,6 +126,7 @@
         });
         if (!res.isConfirmed) return;
         if (window.showLoader) window.showLoader('Refreshing...');
+        localStorage.removeItem('sb_unlock_cycle_' + (window.SB_ANON_SEED || ''));
         const req = indexedDB.deleteDatabase('SurpriseBoxDB');
         req.onsuccess = req.onerror = req.onblocked = () => location.reload();
     });

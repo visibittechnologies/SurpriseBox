@@ -149,15 +149,15 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                     resolve({ duplicate: true, count: box.count, status: box.status });
                     return;
                 }
-                if (box.count >= 12) {
-                    resolve({ full: true, count: 12, status: "UNLOCKED" });
+                if (box.count >= 9) {
+                    resolve({ full: true, count: 9, status: "UNLOCKED" });
                     return;
                 }
 
                 box.participants.push(participantHash);
                 box.count = box.participants.length;
                 box.myContributionAdded = true;
-                if (box.count >= 12) box.status = "UNLOCKED";
+                if (box.count >= 9) box.status = "UNLOCKED";
 
                 boxStore.put(box);
                 syncBoxToFirestore(box);
