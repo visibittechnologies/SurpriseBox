@@ -58,6 +58,17 @@ namespace SurpriseBox.Controllers
 
         public ActionResult Profile()
         {
+            if (Session["UserGender"] == null && Session["AnonSeed"] is string anonHash && !string.IsNullOrEmpty(anonHash))
+            {
+                var dt = BAL.Account.SaveAnonUser(anonHash);
+                if (dt.Rows.Count > 0 && dt.Columns.Contains("gender"))
+                    Session["UserGender"] = dt.Rows[0]["gender"]?.ToString() ?? "";
+            }
+            return View();
+        }
+
+        public ActionResult Outbox()
+        {
             return View();
         }
 

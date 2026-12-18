@@ -86,7 +86,9 @@ namespace SurpriseBox.Controllers
                     anonSeed = BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
                     Session["AnonSeed"] = anonSeed;
                 }
-                SurpriseBox.BAL.Account.SaveAnonUser(anonSeed);
+                var dt = SurpriseBox.BAL.Account.SaveAnonUser(anonSeed);
+                if (dt.Rows.Count > 0 && dt.Columns.Contains("gender"))
+                    Session["UserGender"] = dt.Rows[0]["gender"]?.ToString() ?? "";
 
                 // Save in Session + persistent Auth Cookie (30 days)
                 SurpriseBox.Models.Helpers.SetUserSession(anonSeed, payload.Name, payload.Email, payload.Picture);

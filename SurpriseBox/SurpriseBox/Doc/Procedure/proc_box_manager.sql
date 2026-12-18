@@ -169,6 +169,26 @@ BEGIN
         INNER JOIN [dbo].[tbl_box_participants] p ON p.box_id = b.box_id
         WHERE p.anon_hash = @anon_hash AND b.status <> 'EXPIRED' AND b.expires_at < GETDATE();
 
+        -- Auto-promote 1 oldest QUEUED box per sender if Room 1 (ACTIVE UNLOCKED INBOX) is empty
+        IF NOT EXISTS (
+            SELECT 1 FROM [dbo].[tbl_box_participants] p
+            INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+            WHERE p.anon_hash = @anon_hash AND b.creator_anon_hash <> @anon_hash AND b.status = 'UNLOCKED'
+              AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(p.has_viewed, 0) = 0
+        )
+        BEGIN
+            ;WITH NextPerSender AS (
+                SELECT p.box_id, ROW_NUMBER() OVER (PARTITION BY b.creator_anon_hash ORDER BY p.joined_at ASC) AS rn
+                FROM [dbo].[tbl_box_participants] p
+                INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+                WHERE p.anon_hash = @anon_hash AND p.inbox_state = 'QUEUED'
+            )
+            UPDATE p SET p.inbox_state = 'ACTIVE'
+            FROM [dbo].[tbl_box_participants] p
+            INNER JOIN NextPerSender n ON p.box_id = n.box_id
+            WHERE p.anon_hash = @anon_hash AND n.rn = 1;
+        END
+
         SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed,
                ISNULL(b.has_replied, 0) AS has_replied,
                ISNULL(p.inbox_state, 'ACTIVE') AS inbox_state,
@@ -216,10 +236,12 @@ BEGIN
         DELETE FROM [dbo].[tbl_box_participants]
         WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
 
-        -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 (ACTIVE) is completely empty
+        -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 (ACTIVE UNLOCKED INBOX) is completely empty
         IF NOT EXISTS (
-            SELECT 1 FROM [dbo].[tbl_box_participants]
-            WHERE anon_hash = @anon_hash AND ISNULL(inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(has_viewed, 0) = 0
+            SELECT 1 FROM [dbo].[tbl_box_participants] p
+            INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
+            WHERE p.anon_hash = @anon_hash AND b.creator_anon_hash <> @anon_hash AND b.status = 'UNLOCKED'
+              AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(p.has_viewed, 0) = 0
         )
         BEGIN
             ;WITH NextPerSender AS (

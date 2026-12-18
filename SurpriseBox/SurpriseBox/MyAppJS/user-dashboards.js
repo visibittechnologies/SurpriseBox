@@ -130,7 +130,7 @@ $(document).ready(async function () {
     }
 
     // 1. Instant render from IndexedDB first (no waiting on SQL or Firestore)
-    const serverSync = fetch('/Home/GetMyBoxes').then(res => res.json()).catch(() => null);
+    const serverSync = fetch('/Home/GetMyBoxes', { cache: 'no-store' }).then(res => res.json()).catch(() => null);
     const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes().catch(() => []) : [];
     const localMap = {};
     localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });

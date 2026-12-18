@@ -1,7 +1,7 @@
 // SurpriseBox Client-Side Zero-Knowledge Engine (IndexedDB + Web Crypto AES-256-GCM)
 var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
     const DB_NAME = "SurpriseBoxDB";
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;
 
     // Open or initialize IndexedDB with identity, boxes, and items stores
     function openDatabase() {
@@ -18,6 +18,9 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
                 if (!db.objectStoreNames.contains("items")) {
                     const itemStore = db.createObjectStore("items", { keyPath: "id", autoIncrement: true });
                     itemStore.createIndex("boxCode", "boxCode", { unique: false });
+                }
+                if (!db.objectStoreNames.contains("outbox")) {
+                    db.createObjectStore("outbox", { keyPath: "boxCode" });
                 }
             };
             request.onsuccess = () => resolve(request.result);
@@ -52,7 +55,29 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const encoded = new TextEncoder().encode(plainText);
         const cipherBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
-        return {
+        async function saveOutboxBoxes(list) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("outbox", "readwrite");
+            const store = tx.objectStore("outbox");
+            store.clear();
+            (list || []).forEach(b => store.put(b));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function getAllOutboxBoxes() {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("outbox", "readonly");
+            const req = tx.objectStore("outbox").getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    return {
             cipherText: btoa(String.fromCharCode(...new Uint8Array(cipherBuffer))),
             iv: btoa(String.fromCharCode(...iv))
         };
@@ -433,9 +458,9 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         await purgeBoxData(boxCode);
     }
 
-    // Filter active Room 1 boxes (unviewed, non-expired, non-queued INBOX or replied OUTBOX)
+    // Filter active Room 1 boxes (unviewed, unlocked, non-queued INBOX or replied OUTBOX)
     function filterRoom1Boxes(boxes) {
-        return (boxes || []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied)));
+        return (boxes || []).filter(b => !b.hasViewed && b.inboxState !== 'QUEUED' && ((b.status === 'UNLOCKED' && b.boxRole === 'INBOX') || (b.boxRole === 'OUTBOX' && b.hasReplied)));
     }
 
     // Shared 12-box unlock cycle persistence in localStorage
@@ -466,6 +491,28 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         return file.name + ' (' + Math.round(file.size / 1024) + ' KB)' + (caption ? ' \u2014 ' + caption : '');
     }
 
+    async function saveOutboxBoxes(list) {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("outbox", "readwrite");
+            const store = tx.objectStore("outbox");
+            store.clear();
+            (list || []).forEach(b => store.put(b));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function getAllOutboxBoxes() {
+        const db = await openDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction("outbox", "readonly");
+            const req = tx.objectStore("outbox").getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
     return {
         MAX_MEDIA_BYTES,
         sha256Hash,
@@ -481,6 +528,8 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         formatFileSummary,
         purgeBoxData,
         getAllBoxes,
+        saveOutboxBoxes,
+        getAllOutboxBoxes,
         getShuffledUnlockedItems,
         encryptPayload,
         decryptPayload,

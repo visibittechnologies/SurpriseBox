@@ -173,7 +173,8 @@ cardEl.addEventListener('pointercancel', () => {
     cardEl.style.transform = '';
 });
 
-$('#btnShareStory').on('click', async function () {
+$('#btnShareWhatsApp, #btnShareInstagram').on('click', async function () {
+    const isWhatsApp = this.id === 'btnShareWhatsApp';
     const c = cards[idx];
     if (!c) return;
     const canvas = document.createElement('canvas');
@@ -189,17 +190,29 @@ $('#btnShareStory').on('click', async function () {
 
     ctx.fillStyle = 'rgba(255,255,255,0.95)';
     ctx.beginPath();
-    ctx.roundRect(80, 420, 920, 1080, 48);
+    ctx.roundRect(80, 380, 920, 1140, 48);
     ctx.fill();
 
-    ctx.fillStyle = '#4F46E5';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Mystery Box', 540, 520);
+    await new Promise(resolve => {
+        const logo = new Image();
+        logo.onload = () => {
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(logo, 260, 440, 100, 100);
+            resolve();
+        };
+        logo.onerror = resolve;
+        logo.src = '/Content/Logo/Mysterybox-logo.png';
+    });
 
+    ctx.fillStyle = '#4F46E5';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(window.location.host || 'mysteryboxes.me', 385, 505);
+
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#111827';
     ctx.font = 'bold 52px sans-serif';
-    ctx.fillText(c.title || 'Mystery Secret', 540, 620);
+    ctx.fillText(c.title || 'Mystery Secret', 540, 640);
 
     ctx.fillStyle = '#374151';
     ctx.font = '44px sans-serif';
@@ -221,12 +234,10 @@ $('#btnShareStory').on('click', async function () {
     const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
     const file = new File([blob], 'mystery-box-story.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'Mystery Box', text: c.note || '' }); return; } catch (e) { }
+        try { await navigator.share({ files: [file] }); return; } catch (e) { }
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'mystery-box-story.png';
-    a.click();
+    const shareText = encodeURIComponent((c.title || 'Mystery Box') + (c.note ? '\n' + c.note : ''));
+    window.open(isWhatsApp ? `https://wa.me/?text=${shareText}` : 'https://www.instagram.com/', '_blank');
 });
 
 // Fetch shuffled encrypted items from server (or IndexedDB) and decrypt in-browser with #key=

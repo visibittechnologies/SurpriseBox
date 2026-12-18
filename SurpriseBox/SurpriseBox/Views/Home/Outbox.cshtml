@@ -1,0 +1,69 @@
+@{
+    ViewBag.Title = "Outbox";
+}
+
+<main class="flex-1 flex flex-col gap-lg px-xl py-lg">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">outbox</span>
+            <h2 class="font-headline text-headline-md text-on-surface">Outbox Boxes</h2>
+        </div>
+        <span id="lblOutboxCount" class="font-body text-body-sm text-on-surface-muted">Loading...</span>
+    </div>
+
+    <div id="outboxGrid" class="grid grid-cols-3 gap-md"></div>
+
+    <div id="outboxEmpty" class="hidden flex-1 flex flex-col items-center justify-center text-center gap-sm py-2xl">
+        <span class="material-symbols-outlined text-[42px] text-on-surface-muted" aria-hidden="true">inventory_2</span>
+        <p class="font-body text-body-md text-on-surface-muted">No outbox boxes yet.</p>
+        <a href="@Url.Action("CreateSurpriBox", "Home")" class="rounded-xl bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-lg py-sm font-label text-label-md shadow-sm">Create Box</a>
+    </div>
+</main>
+
+@section scripts {
+<script>
+    function renderOutbox(list) {
+        $('#lblOutboxCount').text(list.length + ' total');
+        if (list.length === 0) {
+            $('#outboxGrid').empty();
+            $('#outboxEmpty').removeClass('hidden');
+            return;
+        }
+        $('#outboxEmpty').addClass('hidden');
+        const colors = ['bg-pink-50 border-pink-200 text-pink-600', 'bg-indigo-50 border-indigo-200 text-indigo-600', 'bg-amber-50 border-amber-200 text-amber-600', 'bg-emerald-50 border-emerald-200 text-emerald-600'];
+        const html = list.map((b, i) => {
+            const cls = colors[i % colors.length];
+            const badge = b.status === 'UNLOCKED' ? 'Unlocked' : (b.status === 'EXPIRED' ? 'Expired' : (b.count + ' joined'));
+            return `<a href="/Home/IncomingSurprisesBox?box=${encodeURIComponent(b.boxCode)}" class="rounded-2xl border p-md flex flex-col items-center justify-center gap-xs text-center shadow-sm active:scale-[0.98] transition-transform ${cls}">
+                <img src="/Content/Logo/Mysterybox-logo.png" alt="Box" class="w-12 h-12 object-contain" />
+                <span class="font-label text-label-sm font-semibold">Mystery ${i + 1}</span>
+                <span class="font-body text-[11px] opacity-80">${badge}</span>
+            </a>`;
+        }).join('');
+        const totalSlots = Math.max(9, Math.ceil(list.length / 3) * 3);
+        const emptySlots = Array.from({ length: totalSlots - list.length }, () =>
+            `<a href="/Home/CreateSurpriBox" class="rounded-2xl border border-dashed border-outline bg-surface-card p-md flex flex-col items-center justify-center gap-xs text-center text-on-surface-muted hover:border-primary hover:text-primary transition-colors min-h-[112px]">
+                <span class="text-lg font-medium">+</span>
+                <span class="font-body text-body-sm">Invite</span>
+            </a>`
+        ).join('');
+        $('#outboxGrid').html(html + emptySlots);
+    }
+
+    $(async function () {
+        if (window.SurpriseBoxClient && SurpriseBoxClient.getAllOutboxBoxes) {
+            const cached = await SurpriseBoxClient.getAllOutboxBoxes().catch(() => []);
+            if (cached.length > 0) renderOutbox(cached);
+        }
+
+        const res = await fetch('/Home/GetMyBoxes', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+        if (res && res.success && Array.isArray(res.boxes)) {
+            const list = res.boxes.filter(b => b.boxRole === 'OUTBOX');
+            renderOutbox(list);
+            if (window.SurpriseBoxClient && SurpriseBoxClient.saveOutboxBoxes) {
+                SurpriseBoxClient.saveOutboxBoxes(list).catch(() => { });
+            }
+        }
+    });
+</script>
+}
