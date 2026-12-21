@@ -327,6 +327,9 @@ $(document).ready(async function () {
                             obj._aesKey = k;
                             allItems.push(obj);
                         });
+                    } else if (st && st.success && Array.isArray(st.items) && st.items.length === 0) {
+                        console.warn('[Unlock] Cleaning empty/expired box:', bx.boxCode, st);
+                        SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(bx.boxCode).catch(() => { });
                     } else {
                         console.warn('[Unlock] Box not unlocked or empty items:', bx.boxCode, st);
                     }

@@ -70,6 +70,7 @@ $(document).ready(async function () {
     let mergedBoxes = [];
     let activeBox = null;
     let dataReady = false;
+    let serverReady = false;
     $(document).on('click', '.role-tab', function () {
         activeRole = $(this).attr('data-role');
         $('.role-tab').removeClass('bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
@@ -93,7 +94,7 @@ $(document).ready(async function () {
             if (list.length >= 9) {
                 cycleCodes = list.slice(0, 9).map(b => b.boxCode);
                 SurpriseBoxClient.setUnlockCycle(cycleCodes);
-            } else if (cycleCodes.length > 0 && dataReady) {
+            } else if (cycleCodes.length > 0 && serverReady) {
                 const unviewedSet = new Set(list.map(b => b.boxCode));
                 const remaining = cycleCodes.filter(c => unviewedSet.has(c));
                 if (remaining.length > 0) {
@@ -149,6 +150,7 @@ $(document).ready(async function () {
                 boxRole: sb.boxRole || 'INBOX',
                 aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
             }));
+            serverReady = true;
             applyBoxes(mapped);
             joinAllBoxGroups();
             if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
