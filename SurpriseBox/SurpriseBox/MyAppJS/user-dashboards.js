@@ -24,8 +24,7 @@ function renderVaultDashboard(count, status, latest, openedCount) {
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="' + logoBaseUrl + 'Mysterybox-logo.png" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
         } else if (i < opened + count) {
             const cls = colors[i % colors.length];
-            const boxLogoFile = (status === 'UNLOCKED' && count >= 9 && opened === 0) ? 'Mysterybox-logo.png' : 'surprise-2-50kb.png';
-            slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + boxLogoFile + '" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
+            slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + 'surprise-2-50kb.png" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
         } else {
             slotsHtml += '<button type="button" onclick="window.location.href=\'' + createUrl + '\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
         }
@@ -151,6 +150,7 @@ $(document).ready(async function () {
                 aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
             }));
             applyBoxes(mapped);
+            joinAllBoxGroups();
             if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
                 mapped.forEach(sb => {
                     SurpriseBoxClient.saveBoxMeta(sb.boxCode, null, sb.count, sb.status, {
@@ -198,17 +198,14 @@ $(document).ready(async function () {
                     }
                 }));
             }
-            const deadBoxes = mergedBoxes.filter(b => !b.aesKey);
-            if (deadBoxes.length > 0) {
-                await Promise.all(deadBoxes.map(b => {
-                    fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: b.boxCode }) }).catch(() => { });
-                    return SurpriseBoxClient.purgeBoxData ? SurpriseBoxClient.purgeBoxData(b.boxCode).catch(() => { }) : Promise.resolve();
-                }));
-                mergedBoxes = mergedBoxes.filter(b => !!b.aesKey);
-                updated = true;
-            }
             if (updated) renderActiveTab();
         })();
+    }
+
+    function joinAllBoxGroups() {
+        if ($.connection && $.connection.surpriseBoxHub && $.connection.hub.state === $.signalR.connectionState.connected) {
+            mergedBoxes.forEach(b => $.connection.surpriseBoxHub.server.joinBoxGroup(b.boxCode));
+        }
     }
 
     function renderBoxSelector() { $('#boxSelectorRow').addClass('hidden').empty(); }
@@ -285,18 +282,30 @@ $(document).ready(async function () {
     // Real-time SignalR listener for live X/9 updates and 9/9 unlock
     if ($.connection && $.connection.surpriseBoxHub) {
         const hub = $.connection.surpriseBoxHub;
-        hub.client.boxProgressUpdated = function (boxCode, newCount) {
+        hub.client.boxProgressUpdated = async function (boxCode, newCount) {
             const newStatus = newCount >= 9 ? 'UNLOCKED' : 'LOCKED';
             const target = mergedBoxes.find(b => b.boxCode === boxCode);
             if (target) {
                 target.count = newCount;
                 target.hasReplied = true;
                 target.status = newStatus;
+                if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
+                    SurpriseBoxClient.saveBoxMeta(boxCode, null, newCount, newStatus, { hasReplied: true });
+                }
+                $('#lblPendingBoxesCount').text(mergedBoxes.filter(b => b.status !== 'UNLOCKED' && b.count < 9).length);
+                renderActiveTab();
+            } else {
+                const srv = await fetch('/Home/GetMyBoxes', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+                if (srv && srv.success && Array.isArray(srv.boxes)) {
+                    applyBoxes(srv.boxes.map(sb => ({
+                        boxCode: sb.boxCode, count: sb.count, status: sb.status,
+                        hasViewed: !!sb.hasViewed, hasReplied: !!sb.hasReplied,
+                        inboxState: sb.inboxState || 'ACTIVE', boxRole: sb.boxRole || 'INBOX',
+                        aesKey: (localMap[sb.boxCode] && localMap[sb.boxCode].aesKey) || ''
+                    })));
+                    joinAllBoxGroups();
+                }
             }
-            if (window.SurpriseBoxClient && SurpriseBoxClient.saveBoxMeta) {
-                SurpriseBoxClient.saveBoxMeta(boxCode, null, newCount, newStatus);
-            }
-            renderActiveTab();
         };
         hub.client.boxUnlocked = function (boxCode) {
             const target = mergedBoxes.find(b => b.boxCode === boxCode);
@@ -326,7 +335,7 @@ $(document).ready(async function () {
             }
         };
         $.connection.hub.start().done(function () {
-            mergedBoxes.forEach(b => hub.server.joinBoxGroup(b.boxCode));
+            joinAllBoxGroups();
         });
     }
 

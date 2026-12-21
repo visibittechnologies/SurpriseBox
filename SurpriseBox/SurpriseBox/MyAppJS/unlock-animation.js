@@ -270,7 +270,7 @@ $(document).ready(async function () {
     const mode = params.get('mode');
     if (mode === 'inbox' && window.SurpriseBoxClient) {
         try {
-            const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes'), SurpriseBoxClient.getAllBoxes()]);
+            const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes', { cache: 'no-store' }), SurpriseBoxClient.getAllBoxes()]);
             const srv = await srvRes.json();
             const keyMap = {};
             (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
@@ -314,13 +314,11 @@ $(document).ready(async function () {
             await Promise.all(inboxBoxes.map(async (bx) => {
                 const k = keyMap[bx.boxCode];
                 if (!k) {
-                    console.warn('[Unlock] Missing aesKey, purging box:', bx.boxCode);
-                    fetch('/Home/MarkBoxViewed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ boxCode: bx.boxCode }) }).catch(() => { });
-                    if (SurpriseBoxClient.purgeBoxData) SurpriseBoxClient.purgeBoxData(bx.boxCode).catch(() => { });
+                    console.warn('[Unlock] Missing aesKey, skipping box:', bx.boxCode);
                     return;
                 }
                 try {
-                    const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode));
+                    const stRes = await fetch('/Home/GetBoxStatus?boxCode=' + encodeURIComponent(bx.boxCode), { cache: 'no-store' });
                     const st = await stRes.json();
                     if (st && st.success && Array.isArray(st.items) && st.items.length > 0) {
                         const decryptedBoxItems = await SurpriseBoxClient.decryptServerBoxItems(k, st.items);

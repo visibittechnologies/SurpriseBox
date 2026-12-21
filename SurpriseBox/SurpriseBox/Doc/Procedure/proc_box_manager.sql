@@ -111,7 +111,7 @@ BEGIN
                 WHERE b3.creator_anon_hash = @sender_anon AND b3.claimed_by_anon_hash = @anon_hash
                   AND b3.box_id <> @box_id AND b3.has_replied = 1 AND ISNULL(p3.has_viewed, 0) = 0
                   AND p3.inbox_state = 'QUEUED'
-            ) >= 2)
+            ) >= 1)
             BEGIN
                 ROLLBACK TRANSACTION;
                 SELECT 'QUEUE_FULL' AS result_code, @count AS participant_count, @status AS status;
@@ -169,11 +169,12 @@ BEGIN
         INNER JOIN [dbo].[tbl_box_participants] p ON p.box_id = b.box_id
         WHERE p.anon_hash = @anon_hash AND b.status <> 'EXPIRED' AND b.expires_at < GETDATE();
 
-        -- Auto-promote 1 oldest QUEUED box per sender if Room 1 (ACTIVE UNLOCKED INBOX) is empty
+        -- Auto-promote 1 oldest QUEUED box per sender only when Room 1 has no unviewed ACTIVE boxes
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants] p
             INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-            WHERE p.anon_hash = @anon_hash AND b.creator_anon_hash <> @anon_hash AND b.status = 'UNLOCKED'
+            WHERE p.anon_hash = @anon_hash
+              AND ((b.creator_anon_hash <> @anon_hash) OR (b.creator_anon_hash = @anon_hash AND ISNULL(b.has_replied, 0) = 1))
               AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(p.has_viewed, 0) = 0
         )
         BEGIN
@@ -236,11 +237,12 @@ BEGIN
         DELETE FROM [dbo].[tbl_box_participants]
         WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
 
-        -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 (ACTIVE UNLOCKED INBOX) is completely empty
+        -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 has no unviewed ACTIVE boxes
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants] p
             INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-            WHERE p.anon_hash = @anon_hash AND b.creator_anon_hash <> @anon_hash AND b.status = 'UNLOCKED'
+            WHERE p.anon_hash = @anon_hash
+              AND ((b.creator_anon_hash <> @anon_hash) OR (b.creator_anon_hash = @anon_hash AND ISNULL(b.has_replied, 0) = 1))
               AND ISNULL(p.inbox_state, 'ACTIVE') = 'ACTIVE' AND ISNULL(p.has_viewed, 0) = 0
         )
         BEGIN
@@ -318,7 +320,7 @@ BEGIN
                 SELECT 1 FROM [dbo].[tbl_box_participants] p2
                 INNER JOIN [dbo].[tbl_boxes] b2 ON p2.box_id = b2.box_id
                 WHERE p2.anon_hash = @anon_hash AND b2.creator_anon_hash = @c_creator
-                  AND b2.status = 'LOCKED' AND ISNULL(p2.has_viewed, 0) = 0
+                  AND ISNULL(p2.has_viewed, 0) = 0
                   AND ISNULL(p2.inbox_state, 'ACTIVE') = 'ACTIVE'
             )
                 SET @next_state = 'QUEUED';
@@ -328,7 +330,7 @@ BEGIN
                 INNER JOIN [dbo].[tbl_boxes] b3 ON p3.box_id = b3.box_id
                 WHERE p3.anon_hash = @anon_hash AND b3.creator_anon_hash = @c_creator
                   AND ISNULL(p3.has_viewed, 0) = 0 AND p3.inbox_state = 'QUEUED'
-            ) >= 2)
+            ) >= 1)
             BEGIN
                 ROLLBACK TRANSACTION;
                 SELECT 'QUEUE_FULL' AS result_code;

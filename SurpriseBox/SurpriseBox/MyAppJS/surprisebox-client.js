@@ -126,7 +126,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
             tx.oncomplete = async () => {
                 // Ensure aesKey is safely synced to Firestore before creating box on server
                 try {
-                    await syncBoxToFirestore({ boxCode, aesKey });
+                    await syncBoxToFirestore({ boxCode, aesKey }, true);
                 } catch (fsErr) {
                     reject(new Error('Failed to save encryption key to Firebase. Please try again.'));
                     return;
@@ -324,17 +324,22 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
     }
 
     // Firebase Firestore sync: save only boxCode & aesKey for cross-device IndexedDB restore
-    function syncBoxToFirestore(box) {
+    function syncBoxToFirestore(box, throwOnError) {
         const fs = getFirestoreDb();
-        if (!fs || !box || !box.boxCode || !box.aesKey) return;
-        fs.collection('users').doc(window.SB_ANON_SEED).collection('boxes').doc(box.boxCode).set({
-            boxCode: box.boxCode,
-            aesKey: box.aesKey
-        }).catch(() => { });
-        fs.collection('sharedBoxes').doc(box.boxCode).set({
-            boxCode: box.boxCode,
-            aesKey: box.aesKey
-        }).catch(() => { });
+        if (!fs || !box || !box.boxCode || !box.aesKey) {
+            return throwOnError ? Promise.reject(new Error('Firestore unavailable')) : Promise.resolve();
+        }
+        const p = Promise.all([
+            fs.collection('users').doc(window.SB_ANON_SEED).collection('boxes').doc(box.boxCode).set({
+                boxCode: box.boxCode,
+                aesKey: box.aesKey
+            }),
+            fs.collection('sharedBoxes').doc(box.boxCode).set({
+                boxCode: box.boxCode,
+                aesKey: box.aesKey
+            })
+        ]);
+        return throwOnError ? p : p.catch(() => { });
     }
 
     // Fetch shared aesKey by boxCode for short /b/{boxCode} invite links

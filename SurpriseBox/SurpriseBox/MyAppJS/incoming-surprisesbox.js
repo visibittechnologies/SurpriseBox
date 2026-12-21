@@ -122,9 +122,9 @@ $(document).ready(async function () {
             return;
         }
         if (data && data.resultCode === 'QUEUE_FULL') {
-            $('#lblClaimBtnText').text('Queue Full');
+            $('#lblClaimBtnText').text('Limit Reached');
             $(this).addClass('opacity-50 pointer-events-none');
-            $('#lblIncomingFooterNote').removeClass('text-on-surface-muted').addClass('text-red-600 font-semibold').text('Next Queue is full (max 2 waiting boxes from this sender).');
+            $('#lblIncomingFooterNote').removeClass('text-on-surface-muted').addClass('text-red-600 font-semibold').text('You already have 2 pending boxes from this sender (Room 1 & Room 2). Open your Room 1 boxes first to claim more!');
             return;
         }
         // Show SweetAlert and redirect to AddContribution on OK
