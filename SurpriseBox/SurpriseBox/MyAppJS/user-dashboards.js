@@ -91,10 +91,7 @@ $(document).ready(async function () {
         let openedCount = 0;
         let cycleCodes = SurpriseBoxClient.getUnlockCycle();
         if (activeRole === 'INBOX') {
-            if (list.length >= 9) {
-                cycleCodes = list.slice(0, 9).map(b => b.boxCode);
-                SurpriseBoxClient.setUnlockCycle(cycleCodes);
-            } else if (cycleCodes.length > 0 && serverReady) {
+            if (list.length < 9 && cycleCodes.length > 0 && serverReady) {
                 const unviewedSet = new Set(list.map(b => b.boxCode));
                 const remaining = cycleCodes.filter(c => unviewedSet.has(c));
                 if (remaining.length > 0) {
