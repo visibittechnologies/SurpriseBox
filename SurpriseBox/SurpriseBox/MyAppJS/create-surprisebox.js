@@ -106,7 +106,7 @@
     // Share encrypted link on WhatsApp
     $('#btnShareWhatsApp').on('click', function () {
         if (!currentShareUrl) return;
-        const msg = encodeURIComponent('Open my Mystery Box (unlocks at 12/12): ' + currentShareUrl);
+        const msg = encodeURIComponent('Open my Mystery Box (unlocks at 9/9): ' + currentShareUrl);
         window.open('https://wa.me/?text=' + msg, '_blank');
     });
     // Share encrypted link on Instagram (copy link + open Instagram)
