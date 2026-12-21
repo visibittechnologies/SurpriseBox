@@ -463,9 +463,9 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         await purgeBoxData(boxCode);
     }
 
-    // Filter active Room 1 boxes (unviewed, unlocked, non-queued INBOX or replied OUTBOX)
+    // Filter active Room 1 boxes (unviewed, non-expired, non-queued INBOX or replied OUTBOX)
     function filterRoom1Boxes(boxes) {
-        return (boxes || []).filter(b => !b.hasViewed && b.inboxState !== 'QUEUED' && ((b.status === 'UNLOCKED' && b.boxRole === 'INBOX') || (b.boxRole === 'OUTBOX' && b.hasReplied)));
+        return (boxes || []).filter(b => !b.hasViewed && b.status !== 'EXPIRED' && b.inboxState !== 'QUEUED' && (b.boxRole === 'INBOX' || (b.boxRole === 'OUTBOX' && b.hasReplied)));
     }
 
     // Shared 12-box unlock cycle persistence in localStorage
