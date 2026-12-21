@@ -196,7 +196,7 @@ BEGIN
                CASE WHEN b.creator_anon_hash = @anon_hash THEN 'OUTBOX' ELSE 'INBOX' END AS box_role
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
-        WHERE p.anon_hash = @anon_hash
+        WHERE p.anon_hash = @anon_hash AND ISNULL(p.has_viewed, 0) = 0
         ORDER BY p.joined_at DESC;
         RETURN;
     END
@@ -218,24 +218,20 @@ BEGIN
             viewed_at = ISNULL(viewed_at, GETDATE())
         WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
 
-        -- Expire & wipe box ciphertext once all participants have viewed
+        -- Expire & wipe box rows once all participants have viewed
         IF NOT EXISTS (
             SELECT 1 FROM [dbo].[tbl_box_participants]
             WHERE box_id = @target_box_id AND ISNULL(has_viewed, 0) = 0
         )
         AND EXISTS (
             SELECT 1 FROM [dbo].[tbl_boxes]
-            WHERE box_id = @target_box_id AND status = 'UNLOCKED'
+            WHERE box_id = @target_box_id
         )
         BEGIN
             UPDATE [dbo].[tbl_boxes] SET status = 'EXPIRED' WHERE box_id = @target_box_id;
-            UPDATE [dbo].[tbl_box_participants] SET encrypted_ref = '', iv = '' WHERE box_id = @target_box_id;
             DELETE FROM [dbo].[tbl_media_blobs] WHERE box_code = @box_code;
+            DELETE FROM [dbo].[tbl_box_participants] WHERE box_id = @target_box_id;
         END
-
-        -- Permanently remove opened box entry for this participant
-        DELETE FROM [dbo].[tbl_box_participants]
-        WHERE box_id = @target_box_id AND anon_hash = @anon_hash;
 
         -- Promote 1 (oldest) QUEUED box per sender ONLY when Room 1 has no unviewed ACTIVE boxes
         IF NOT EXISTS (
