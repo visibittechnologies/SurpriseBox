@@ -66,6 +66,24 @@ namespace SurpriseBox.Controllers
             }
         }
 
+        // Clear all notifications for logged-in user
+        [HttpPost]
+        public ActionResult ClearAll()
+        {
+            try
+            {
+                var anonHash = (Session["AnonSeed"] as string) ?? "";
+                if (string.IsNullOrEmpty(anonHash)) return Json(new { success = false });
+                SurpriseBox.BAL.NotificationManager.ClearAll(anonHash);
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                SurpriseBox.BAL.ExceptioLoggerDB.SaveErrorException(ex, "NotificationController/ClearAll");
+                return Json(new { success = false });
+            }
+        }
+
         // Save Firebase Web Push device token in SQL for current user
         [HttpPost]
         public ActionResult SaveDeviceToken(string token)

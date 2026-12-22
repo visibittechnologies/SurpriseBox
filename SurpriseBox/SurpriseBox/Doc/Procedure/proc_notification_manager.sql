@@ -50,6 +50,14 @@ BEGIN
         RETURN;
     END
 
+    -- Clear all notifications for a user
+    IF (@flag = 'CLEAR_ALL')
+    BEGIN
+        DELETE FROM dbo.tbl_notifications WHERE anon_hash = @anon_hash;
+        SELECT 'OK' AS result_code;
+        RETURN;
+    END
+
     -- Save FCM device token for closed-browser push
     IF (@flag = 'SAVE_TOKEN')
     BEGIN
@@ -65,6 +73,23 @@ BEGIN
         FROM dbo.tbl_boxes b
         INNER JOIN dbo.tbl_user u ON b.creator_anon_hash = u.anon_hash
         WHERE b.box_code = @box_code AND u.fcm_token IS NOT NULL;
+        RETURN;
+    END
+
+    -- Notify all other participants of a box (used when someone opens/views it)
+    IF (@flag = 'NOTIFY_BOX_OTHERS')
+    BEGIN
+        INSERT INTO dbo.tbl_notifications (anon_hash, box_code, title, message)
+        SELECT DISTINCT p.anon_hash, @box_code, @title, @message
+        FROM dbo.tbl_box_participants p
+        INNER JOIN dbo.tbl_boxes b ON p.box_id = b.box_id
+        WHERE b.box_code = @box_code AND p.anon_hash <> @anon_hash;
+
+        SELECT DISTINCT u.fcm_token
+        FROM dbo.tbl_box_participants p
+        INNER JOIN dbo.tbl_boxes b ON p.box_id = b.box_id
+        INNER JOIN dbo.tbl_user u ON p.anon_hash = u.anon_hash
+        WHERE b.box_code = @box_code AND p.anon_hash <> @anon_hash AND u.fcm_token IS NOT NULL;
         RETURN;
     END
 END

@@ -42,6 +42,17 @@ namespace SurpriseBox.BAL
             return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
         }
 
+        // Delete all notifications for anonHash
+        public static DataTable ClearAll(string anonHash)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", "CLEAR_ALL"),
+                new SqlParameter("@anon_hash", anonHash ?? "")
+            };
+            return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
+        }
+
         // Save FCM device token for anonHash
         public static DataTable SaveDeviceToken(string anonHash, string token)
         {
@@ -64,6 +75,20 @@ namespace SurpriseBox.BAL
             };
             var dt = MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
             return (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["fcm_token"].ToString() : "";
+        }
+
+        // Notify all other participants of a box and return their FCM tokens
+        public static DataTable NotifyBoxOthers(string actorAnonHash, string boxCode, string title, string message)
+        {
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@flag", "NOTIFY_BOX_OTHERS"),
+                new SqlParameter("@anon_hash", actorAnonHash ?? ""),
+                new SqlParameter("@box_code", boxCode ?? ""),
+                new SqlParameter("@title", title ?? ""),
+                new SqlParameter("@message", message ?? "")
+            };
+            return MySqlHelper.ExecuteDataTable("proc_notification_manager", parameters);
         }
     }
 }

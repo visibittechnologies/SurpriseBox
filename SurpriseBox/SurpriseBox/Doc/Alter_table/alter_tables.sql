@@ -3,6 +3,9 @@
 IF COL_LENGTH('dbo.tbl_boxes', 'claimed_by_anon_hash') IS NULL
     ALTER TABLE dbo.tbl_boxes ADD claimed_by_anon_hash NVARCHAR(128) NULL;
 
+IF COL_LENGTH('dbo.tbl_boxes', 'claimed_by_name') IS NULL
+    ALTER TABLE dbo.tbl_boxes ADD claimed_by_name NVARCHAR(100) NULL;
+
 IF COL_LENGTH('dbo.tbl_boxes', 'has_replied') IS NULL
     ALTER TABLE dbo.tbl_boxes ADD has_replied BIT NOT NULL DEFAULT(0);
 

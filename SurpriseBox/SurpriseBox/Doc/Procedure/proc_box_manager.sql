@@ -16,7 +16,8 @@ CREATE PROCEDURE [dbo].[proc_box_manager]
     @mime_type NVARCHAR(100) = NULL,
     @file_size_bytes BIGINT = NULL,
     @drive_file_id NVARCHAR(500) = NULL,
-    @drive_web_view_link NVARCHAR(1000) = NULL
+    @drive_web_view_link NVARCHAR(1000) = NULL,
+    @claimed_by_name NVARCHAR(100) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -193,6 +194,7 @@ BEGIN
         SELECT b.box_code, b.participant_count, b.status, b.created_date, p.joined_at, ISNULL(p.has_viewed, 0) AS has_viewed,
                ISNULL(b.has_replied, 0) AS has_replied,
                ISNULL(p.inbox_state, 'ACTIVE') AS inbox_state,
+               ISNULL(b.claimed_by_name, '') AS claimed_by_name,
                CASE WHEN b.creator_anon_hash = @anon_hash THEN 'OUTBOX' ELSE 'INBOX' END AS box_role
         FROM [dbo].[tbl_box_participants] p
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
@@ -306,7 +308,10 @@ BEGIN
             RETURN;
         END
 
-        UPDATE [dbo].[tbl_boxes] SET claimed_by_anon_hash = @anon_hash WHERE box_id = @c_box_id;
+        UPDATE [dbo].[tbl_boxes]
+        SET claimed_by_anon_hash = @anon_hash,
+            claimed_by_name = COALESCE(NULLIF(@claimed_by_name, ''), claimed_by_name)
+        WHERE box_id = @c_box_id;
 
         -- Expire & wipe box ciphertext once all participants have viewed
         IF NOT EXISTS (SELECT 1 FROM [dbo].[tbl_box_participants] WHERE box_id = @c_box_id AND anon_hash = @anon_hash)

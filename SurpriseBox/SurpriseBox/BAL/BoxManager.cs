@@ -106,13 +106,14 @@ namespace SurpriseBox.BAL
         }
 
         // Flag 8: Claim a box link (1-user-per-link)
-        public static DataTable ClaimBox(string boxCode, string anonHash)
+        public static DataTable ClaimBox(string boxCode, string anonHash, string claimedByName = null)
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
                 new SqlParameter("@flag", "CLAIM_BOX_FOR_USER"),
                 new SqlParameter("@box_code", boxCode ?? ""),
-                new SqlParameter("@anon_hash", anonHash ?? "")
+                new SqlParameter("@anon_hash", anonHash ?? ""),
+                new SqlParameter("@claimed_by_name", claimedByName ?? "")
             };
             return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
         }

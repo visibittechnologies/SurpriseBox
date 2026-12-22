@@ -15,5 +15,5 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
     const title = (payload.notification && payload.notification.title) || 'SurpriseBox';
     const body = (payload.notification && payload.notification.body) || 'You have a new update!';
-    self.registration.showNotification(title, { body });
+    self.registration.showNotification(title, { body, icon: '/Content/favicon_io/android-chrome-192x192.png', tag: 'sb-' + Date.now() });
 });

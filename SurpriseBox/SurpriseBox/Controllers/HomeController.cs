@@ -140,14 +140,18 @@ namespace SurpriseBox.Controllers
 
                 if (resultCode == "OK")
                 {
-                    // Broadcast live X/12 progress or 12/12 unlock via SignalR and send background FCM push
-                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
+                    // Broadcast live X/9 progress or 9/9 unlock via SignalR and send named notification
+                    var actorName = (Session["UserName"] as string ?? "").Trim();
+                    if (string.IsNullOrEmpty(actorName)) actorName = "A friend";
+                    var notifTitle = "New Mystery Reply!";
+                    var notifMsg = actorName + " sent a reply to your Mystery Box.";
+                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, notifTitle, notifMsg);
                     var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
                     if (!string.IsNullOrEmpty(fcmToken))
-                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "New Secret Added!", "A friend added a secret to " + boxCode + "."));
+                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, notifTitle, notifMsg));
                     var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                     hub.Clients.Group(boxCode).boxProgressUpdated(boxCode, count);
-                    hub.Clients.Group(boxCode).notificationReceived(boxCode, "New Secret Added!", "A friend added a secret to " + boxCode + ".");
+                    hub.Clients.Group(boxCode).notificationReceived(boxCode, notifTitle, notifMsg);
                     if (status == "UNLOCKED")
                         hub.Clients.Group(boxCode).boxUnlocked(boxCode);
                 }
@@ -216,6 +220,23 @@ namespace SurpriseBox.Controllers
                 if (string.IsNullOrEmpty(anonHash) || string.IsNullOrEmpty(boxCode))
                     return Json(new { success = false });
 
+                var actorName = (Session["UserName"] as string ?? "").Trim();
+                if (string.IsNullOrEmpty(actorName)) actorName = "A friend";
+                var openTitle = "Mystery Box Opened!";
+                var openMsg = actorName + " opened and viewed your Mystery Box!";
+                var tokenDt = SurpriseBox.BAL.NotificationManager.NotifyBoxOthers(anonHash, boxCode, openTitle, openMsg);
+                if (tokenDt != null && tokenDt.Rows.Count > 0)
+                {
+                    foreach (System.Data.DataRow tr in tokenDt.Rows)
+                    {
+                        var tok = tr["fcm_token"]?.ToString();
+                        if (!string.IsNullOrEmpty(tok))
+                            System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(tok, openTitle, openMsg));
+                    }
+                }
+                var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
+                hub.Clients.Group(boxCode).notificationReceived(boxCode, openTitle, openMsg);
+
                 SurpriseBox.BAL.BoxManager.MarkBoxViewed(boxCode, anonHash);
                 return Json(new { success = true });
             }
@@ -250,6 +271,7 @@ namespace SurpriseBox.Controllers
                             hasViewed = r.Table.Columns.Contains("has_viewed") && Convert.ToBoolean(r["has_viewed"]),
                             hasReplied = r.Table.Columns.Contains("has_replied") && Convert.ToBoolean(r["has_replied"]),
                             inboxState = r.Table.Columns.Contains("inbox_state") ? r["inbox_state"].ToString() : "ACTIVE",
+                            claimedByName = r.Table.Columns.Contains("claimed_by_name") ? (r["claimed_by_name"]?.ToString() ?? "") : "",
                             boxRole = r.Table.Columns.Contains("box_role") ? r["box_role"].ToString() : "INBOX"
                         });
                     }
@@ -361,17 +383,22 @@ namespace SurpriseBox.Controllers
                 if (string.IsNullOrEmpty(anonHash) || string.IsNullOrEmpty(boxCode))
                     return Json(new { success = false, resultCode = "INVALID" });
 
-                var dt = SurpriseBox.BAL.BoxManager.ClaimBox(boxCode, anonHash);
+                var rawActorName = (Session["UserName"] as string ?? "").Trim();
+                if (rawActorName.Length > 100) rawActorName = rawActorName.Substring(0, 100);
+                var dt = SurpriseBox.BAL.BoxManager.ClaimBox(boxCode, anonHash, rawActorName);
                 var resultCode = (dt != null && dt.Rows.Count > 0) ? dt.Rows[0]["result_code"].ToString() : "ERROR";
                 if (resultCode == "OK")
                 {
-                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");
+                    var actorName = string.IsNullOrEmpty(rawActorName) ? "Someone" : rawActorName;
+                    var claimTitle = "Mystery Box Claimed!";
+                    var claimMsg = actorName + " claimed your Mystery Box.";
+                    SurpriseBox.BAL.NotificationManager.SaveNotification("", boxCode, claimTitle, claimMsg);
                     var fcmToken = SurpriseBox.BAL.NotificationManager.GetCreatorFcmTokenByBox(boxCode);
                     if (!string.IsNullOrEmpty(fcmToken))
-                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, "Box Claimed!", "Someone claimed your box " + boxCode + "."));
+                        System.Threading.Tasks.Task.Run(() => SurpriseBox.Services.FirebasePushService.SendPushAsync(fcmToken, claimTitle, claimMsg));
                     var hub = Microsoft.AspNet.SignalR.GlobalHost.ConnectionManager.GetHubContext<SurpriseBox.Hubs.SurpriseBoxHub>();
                     hub.Clients.Group(boxCode).boxClaimed(boxCode);
-                    hub.Clients.Group(boxCode).notificationReceived(boxCode, "Box Claimed!", "Someone claimed your box " + boxCode + ".");
+                    hub.Clients.Group(boxCode).notificationReceived(boxCode, claimTitle, claimMsg);
                 }
                 return Json(new { success = resultCode == "OK", resultCode = resultCode });
             }

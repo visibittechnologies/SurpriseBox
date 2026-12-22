@@ -336,7 +336,7 @@ $(document).ready(async function () {
             loadNotifications();
             if ('Notification' in window && Notification.permission === 'granted') {
                 if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'SurpriseBox', { body: message || '', icon: '/Content/favicon_io/android-chrome-192x192.png' }));
+                    navigator.serviceWorker.ready.then(reg => reg.showNotification(title || 'SurpriseBox', { body: message || '', icon: '/Content/favicon_io/android-chrome-192x192.png', tag: 'sb-' + Date.now() }));
                 } else {
                     new Notification(title || 'SurpriseBox', { body: message || '' });
                 }
@@ -352,10 +352,20 @@ $(document).ready(async function () {
         if (window.loadNotificationsDrawer) window.loadNotificationsDrawer();
     }
 
-    // Register Firebase Web Push Service Worker
+    // Register Firebase Web Push Service Worker & save FCM device token for outside-app push
     if ('serviceWorker' in navigator && 'Notification' in window) {
-        navigator.serviceWorker.register('/sw.js').then(() => {
-            if (Notification.permission === 'default') Notification.requestPermission();
+        navigator.serviceWorker.register('/sw.js').then(async (reg) => {
+            const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+            if (perm === 'granted' && typeof firebase !== 'undefined' && firebase.messaging && window.SB_VAPID_KEY) {
+                const token = await firebase.messaging().getToken({ vapidKey: window.SB_VAPID_KEY, serviceWorkerRegistration: reg }).catch(() => '');
+                if (token) {
+                    fetch('/Notification/SaveDeviceToken', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ token: token })
+                    }).catch(() => { });
+                }
+            }
         }).catch(() => { });
     }
 

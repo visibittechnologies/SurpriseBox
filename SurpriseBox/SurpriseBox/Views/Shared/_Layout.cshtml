@@ -202,8 +202,10 @@
     <!-- Firebase App & Firestore SDK (syncs IndexedDB boxCode & aesKey across devices) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
     <script>
      window.SB_ANON_SEED = '@(Session["AnonSeed"] as string ?? "")';
+     window.SB_VAPID_KEY = '@System.Configuration.ConfigurationManager.AppSettings["Firebase:VapidKey"]';
      try {
          if (!firebase.apps.length) {
              firebase.initializeApp({

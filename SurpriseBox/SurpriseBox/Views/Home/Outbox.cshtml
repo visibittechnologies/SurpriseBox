@@ -34,9 +34,12 @@
         const html = list.map((b, i) => {
             const cls = colors[i % colors.length];
             const badge = b.status === 'UNLOCKED' ? 'Unlocked' : (b.status === 'EXPIRED' ? 'Expired' : (b.count + ' joined'));
+            const safeName = b.claimedByName ? $('<div>').text(b.claimedByName).html() : '';
+            const nameLine = safeName ? `<span class="font-body text-[11px] font-medium truncate max-w-full" title="${safeName}">${safeName}</span>` : '';
             return `<a href="/Home/IncomingSurprisesBox?box=${encodeURIComponent(b.boxCode)}" class="rounded-2xl border p-md flex flex-col items-center justify-center gap-xs text-center shadow-sm active:scale-[0.98] transition-transform ${cls}">
                 <img src="/Content/Logo/Mysterybox-logo.png" alt="Box" class="w-12 h-12 object-contain" />
                 <span class="font-label text-label-sm font-semibold">Mystery ${i + 1}</span>
+                ${nameLine}
                 <span class="font-body text-[11px] opacity-80">${badge}</span>
             </a>`;
         }).join('');
