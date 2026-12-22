@@ -27,6 +27,7 @@ function typeCardNote(text, animate) {
 }
 
 function showStatusCard(title, note) {
+    $('#shuffling-overlay').addClass('hidden');
     cards = [{ title, note, duration: '0:00', showPhoto: false, showAudio: false }];
     renderCard(0);
 }
@@ -276,6 +277,23 @@ $(document).ready(async function () {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode');
     if (mode === 'inbox' && window.SurpriseBoxClient) {
+        // Show existing shuffling overlay & animate progress bar until all boxes are decrypted
+        let shufflePct = 15, shuffleTimer = null;
+        const setShufflePct = (p) => {
+            shufflePct = p;
+            $('#shuffle-progress-bar').css('width', p + '%');
+            $('#shuffle-progress-pct').text(p + '%');
+        };
+        $('#shuffling-overlay').removeClass('hidden');
+        setShufflePct(15);
+        shuffleTimer = setInterval(() => {
+            if (shufflePct < 88) setShufflePct(Math.min(88, shufflePct + 7));
+        }, 180);
+        const finishShuffleOverlay = () => {
+            if (shuffleTimer) { clearInterval(shuffleTimer); shuffleTimer = null; }
+            setShufflePct(100);
+            setTimeout(() => $('#shuffling-overlay').addClass('hidden'), 320);
+        };
         try {
             const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes', { cache: 'no-store' }), SurpriseBoxClient.getAllBoxes()]);
             const srv = await srvRes.json();
@@ -367,6 +385,7 @@ $(document).ready(async function () {
                     _aesKey: item._aesKey
                 }));
                 renderCard(0);
+                finishShuffleOverlay();
                 // Decrypt Google Drive media (image, audio) in parallel with per-card refresh
                 await Promise.all(inboxBoxes.map(async (bx) => {
                     const k = keyMap[bx.boxCode];
@@ -382,9 +401,10 @@ $(document).ready(async function () {
                 cards.forEach(c => { if ((c.showPhoto || c.showAudio) && !c.mediaUrl) c.mediaError = true; });
                 renderCard(idx);
             } else {
+                finishShuffleOverlay();
                 showStatusCard('No Decryptable Surprises', 'Local #keys were cleared or boxes are still locked.');
             }
-        } catch (e) { }
+        } catch (e) { finishShuffleOverlay(); }
         return;
     }
 
