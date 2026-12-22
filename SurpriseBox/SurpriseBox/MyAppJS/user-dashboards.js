@@ -129,11 +129,12 @@ $(document).ready(async function () {
         $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
     }
 
-    // 1. Fetch live server truth first; keep IndexedDB as offline fallback (prevents stale 9-box flash)
+    // 1. Instant UI load from IndexedDB first (zero flicker); background server sync keeps IndexedDB exact
     const serverSync = fetch('/Home/GetMyBoxes', { cache: 'no-store' }).then(res => res.json()).catch(() => null);
     const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes().catch(() => []) : [];
     const localMap = {};
     localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });
+    if (localBoxes.length > 0) applyBoxes(localBoxes.slice().reverse());
 
     // 2. Background SQL sync; cache full box metadata back to IndexedDB
     try {
@@ -158,6 +159,12 @@ $(document).ready(async function () {
                         boxRole: sb.boxRole, inboxState: sb.inboxState, hasViewed: sb.hasViewed, hasReplied: sb.hasReplied
                     }).catch(() => { });
                 });
+                if (SurpriseBoxClient.purgeBoxData) {
+                    const srvCodes = new Set(mapped.map(m => m.boxCode));
+                    localBoxes.filter(lb => lb && lb.boxCode && !srvCodes.has(lb.boxCode)).forEach(lb => {
+                        SurpriseBoxClient.purgeBoxData(lb.boxCode).catch(() => { });
+                    });
+                }
             }
         } else {
             applyBoxes(localBoxes.length > 0 ? localBoxes.slice().reverse() : []);
