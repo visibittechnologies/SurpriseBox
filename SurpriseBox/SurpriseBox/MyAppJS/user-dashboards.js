@@ -2,7 +2,7 @@
 var urlParams = new URLSearchParams(window.location.search);
 let activeRole = (urlParams.get('tab') || '').toUpperCase() === 'OUTBOX' ? 'OUTBOX' : 'INBOX';
 
-function renderVaultDashboard(count, status, latest, openedCount) {
+function renderVaultDashboard(count, status, latest, openedCount, tabBoxes) {
     const cfg = window.SB_PAGE || {};
     const logoBaseUrl = cfg.logoBaseUrl || '/Content/Logo/';
     const createUrl = cfg.createUrl || '/Home/CreateSurpriBox';
@@ -24,9 +24,14 @@ function renderVaultDashboard(count, status, latest, openedCount) {
             const cls = colors[i % colors.length];
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="' + logoBaseUrl + 'Mysterybox-logo.png" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
         } else if (i < opened + count) {
-            // Render remaining unviewed slots with closed/locked box icon
+            // Render remaining unviewed slots with closed/locked box icon (clickable "Tap to Reply" if claimed INBOX has no reply yet)
             const cls = colors[i % colors.length];
-            slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + 'surprise-2-50kb.png" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
+            const slotBox = Array.isArray(tabBoxes) ? tabBoxes[i - opened] : null;
+            if (slotBox && slotBox.boxRole === 'INBOX' && !slotBox.hasReplied && slotBox.boxCode) {
+                slotsHtml += '<a href="/Home/AddContribution?box=' + encodeURIComponent(slotBox.boxCode) + '" class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle hover:border-primary transition-colors ' + cls + '"><img src="' + logoBaseUrl + 'surprise-2-50kb.png" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span><span class="text-[10px] font-semibold text-primary">Tap to Reply</span></a>';
+            } else {
+                slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + 'surprise-2-50kb.png" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
+            }
         } else {
             slotsHtml += '<button type="button" onclick="window.location.href=\'' + createUrl + '\'" class="rounded-lg bg-surface p-md border border-dashed border-outline flex flex-col items-center justify-center gap-xs text-center min-h-[104px] hover:border-primary hover:bg-primary-soft/30 transition-colors"><span class="material-symbols-outlined text-[22px] text-on-surface-muted">add</span><span class="font-label text-label-sm text-on-surface-muted">Invite</span></button>';
         }
@@ -108,7 +113,7 @@ $(document).ready(async function () {
         const status = (activeRole === 'INBOX' && (count >= 9 || openedCount > 0)) ? 'UNLOCKED' : 'LOCKED';
         activeBox = list.find(b => b.aesKey) || list[0] || null;
         $('#lblTabGridTitle').text(activeRole === 'OUTBOX' ? 'Outbox Boxes' : (activeRole === 'QUEUED' ? 'Room 2 (Queued Boxes)' : 'Room 1 Boxes'));
-        renderVaultDashboard(count, status, activeBox, openedCount);
+        renderVaultDashboard(count, status, activeBox, openedCount, list);
         const queuedCount = mergedBoxes.filter(b => b.inboxState === 'QUEUED').length;
         if (activeRole === 'INBOX' && queuedCount > 0) {
             $('#nextQueueBadge').text('Next Queue: ' + queuedCount + (queuedCount === 1 ? ' box waiting' : ' boxes waiting')).removeClass('hidden');
@@ -164,6 +169,9 @@ $(document).ready(async function () {
                     localBoxes.filter(lb => lb && lb.boxCode && !srvCodes.has(lb.boxCode)).forEach(lb => {
                         SurpriseBoxClient.purgeBoxData(lb.boxCode).catch(() => { });
                     });
+                }
+                if (SurpriseBoxClient.purgeExpiredBoxes && Array.isArray(srv.expiredBoxCodes) && srv.expiredBoxCodes.length > 0) {
+                    SurpriseBoxClient.purgeExpiredBoxes(srv.expiredBoxCodes).catch(() => { });
                 }
             }
         } else {

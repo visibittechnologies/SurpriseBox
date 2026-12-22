@@ -174,5 +174,15 @@ namespace SurpriseBox.Services
             stream.Position = 0;
             return stream;
         }
+
+        // Delete encrypted media file from Google Drive by fileId
+        public async Task<bool> DeleteFileAsync(string fileId, string userId)
+        {
+            if (string.IsNullOrEmpty(fileId)) return false;
+            var service = await GetDriveService(userId);
+            if (service == null) return false;
+            await service.Files.Delete(fileId).ExecuteAsync();
+            return true;
+        }
     }
 }

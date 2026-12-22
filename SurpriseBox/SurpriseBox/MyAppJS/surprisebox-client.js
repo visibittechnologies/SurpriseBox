@@ -245,9 +245,10 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         if (!boxCode) return;
         const db = await openDatabase();
         return new Promise((resolve, reject) => {
-            const tx = db.transaction(["boxes", "items"], "readwrite");
-            const boxStore = tx.objectStore("boxes");
-            boxStore.delete(boxCode);
+            const stores = db.objectStoreNames.contains("outbox") ? ["boxes", "items", "outbox"] : ["boxes", "items"];
+            const tx = db.transaction(stores, "readwrite");
+            tx.objectStore("boxes").delete(boxCode);
+            if (db.objectStoreNames.contains("outbox")) tx.objectStore("outbox").delete(boxCode);
             const itemIndex = tx.objectStore("items").index("boxCode");
             const cursorReq = itemIndex.openCursor(IDBKeyRange.only(boxCode));
             cursorReq.onsuccess = (e) => {
@@ -260,6 +261,19 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
+    }
+
+    // Purge 7-day expired boxes from both local IndexedDB and Firebase Firestore
+    async function purgeExpiredBoxes(codes) {
+        if (!Array.isArray(codes) || codes.length === 0) return;
+        const fs = getFirestoreDb();
+        await Promise.all(codes.map(async (code) => {
+            await purgeBoxData(code).catch(() => { });
+            if (fs && window.SB_ANON_SEED) {
+                fs.collection('users').doc(window.SB_ANON_SEED).collection('boxes').doc(code).delete().catch(() => { });
+                fs.collection('sharedBoxes').doc(code).delete().catch(() => { });
+            }
+        }));
     }
 
     // Decrypt and cryptographically shuffle all 12 items when unlocked
@@ -533,6 +547,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         setUnlockCycle,
         formatFileSummary,
         purgeBoxData,
+        purgeExpiredBoxes,
         getAllBoxes,
         saveOutboxBoxes,
         getAllOutboxBoxes,

@@ -51,15 +51,15 @@ namespace SurpriseBox.BAL
             return MySqlHelper.ExecuteDataSet("proc_box_manager", parameters);
         }
 
-        // Flag 4: Get all boxes created or joined by anonHash (zero PII)
-        public static DataTable GetMyBoxes(string anonHash)
+        // Flag 4: Get all boxes created or joined by anonHash (also returns 7-day expired codes & Drive IDs)
+        public static DataSet GetMyBoxes(string anonHash)
         {
             SqlParameter[] parameters = new SqlParameter[]
             {
                 new SqlParameter("@flag", "GET_MY_BOXES"),
                 new SqlParameter("@anon_hash", anonHash ?? "")
             };
-            return MySqlHelper.ExecuteDataTable("proc_box_manager", parameters);
+            return MySqlHelper.ExecuteDataSet("proc_box_manager", parameters);
         }
 
         // Flag 5: Mark box as viewed once by anonHash (expires box when all 12 view)

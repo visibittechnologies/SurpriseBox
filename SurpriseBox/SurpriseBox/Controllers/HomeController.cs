@@ -257,11 +257,12 @@ namespace SurpriseBox.Controllers
                 if (string.IsNullOrEmpty(anonHash))
                     return Json(new { success = false, boxes = new List<object>() }, JsonRequestBehavior.AllowGet);
 
-                var dt = SurpriseBox.BAL.BoxManager.GetMyBoxes(anonHash);
+                var ds = SurpriseBox.BAL.BoxManager.GetMyBoxes(anonHash);
                 var boxes = new List<object>();
-                if (dt != null)
+                var expiredBoxCodes = new List<string>();
+                if (ds != null && ds.Tables.Count > 0)
                 {
-                    foreach (System.Data.DataRow r in dt.Rows)
+                    foreach (System.Data.DataRow r in ds.Tables[0].Rows)
                     {
                         boxes.Add(new
                         {
@@ -275,8 +276,28 @@ namespace SurpriseBox.Controllers
                             boxRole = r.Table.Columns.Contains("box_role") ? r["box_role"].ToString() : "INBOX"
                         });
                     }
+                    if (ds.Tables.Count > 1)
+                    {
+                        foreach (System.Data.DataRow r in ds.Tables[1].Rows)
+                            expiredBoxCodes.Add(r["box_code"].ToString());
+                    }
+                    if (ds.Tables.Count > 2 && ds.Tables[2].Rows.Count > 0)
+                    {
+                        var driveIds = new List<string>();
+                        foreach (System.Data.DataRow r in ds.Tables[2].Rows)
+                            driveIds.Add(r["drive_file_id"].ToString());
+                        var userId = System.Configuration.ConfigurationManager.AppSettings["GoogleDriveUserId"] ?? "surprisebox";
+                        System.Threading.Tasks.Task.Run(async () =>
+                        {
+                            var driveService = new SurpriseBox.Services.GoogleDriveService();
+                            foreach (var id in driveIds)
+                            {
+                                try { await driveService.DeleteFileAsync(id, userId); } catch { }
+                            }
+                        });
+                    }
                 }
-                return Json(new { success = true, boxes = boxes }, JsonRequestBehavior.AllowGet);
+                return Json(new { success = true, boxes = boxes, expiredBoxCodes = expiredBoxCodes }, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
             {

@@ -163,6 +163,29 @@ BEGIN
     -- Get all boxes for user with box_role, has_replied, and inbox_state
     IF (@flag = 'GET_MY_BOXES')
     BEGIN
+        -- Complete 7-day auto-purge (ponytail: runs on GET_MY_BOXES, move to SQL Agent job if traffic grows)
+        DECLARE @expired_boxes TABLE (box_id BIGINT, box_code VARCHAR(20));
+        DECLARE @expired_drive TABLE (drive_file_id NVARCHAR(500));
+
+        INSERT INTO @expired_boxes (box_id, box_code)
+        SELECT box_id, box_code
+        FROM [dbo].[tbl_boxes]
+        WHERE created_date < DATEADD(DAY, -7, GETDATE());
+
+        IF EXISTS (SELECT 1 FROM @expired_boxes)
+        BEGIN
+            INSERT INTO @expired_drive (drive_file_id)
+            SELECT m.drive_file_id
+            FROM [dbo].[tbl_media_blobs] m
+            INNER JOIN @expired_boxes e ON m.box_code = e.box_code
+            WHERE m.drive_file_id IS NOT NULL AND LEN(m.drive_file_id) > 0;
+
+            DELETE m FROM [dbo].[tbl_media_blobs] m INNER JOIN @expired_boxes e ON m.box_code = e.box_code;
+            DELETE p FROM [dbo].[tbl_box_participants] p INNER JOIN @expired_boxes e ON p.box_id = e.box_id;
+            DELETE n FROM [dbo].[tbl_notifications] n INNER JOIN @expired_boxes e ON n.box_code = e.box_code;
+            DELETE b FROM [dbo].[tbl_boxes] b INNER JOIN @expired_boxes e ON b.box_id = e.box_id;
+        END
+
         -- Mark expired boxes before listing user boxes
         UPDATE b
         SET b.status = 'EXPIRED'
@@ -200,6 +223,9 @@ BEGIN
         INNER JOIN [dbo].[tbl_boxes] b ON p.box_id = b.box_id
         WHERE p.anon_hash = @anon_hash AND ISNULL(p.has_viewed, 0) = 0
         ORDER BY p.joined_at DESC;
+
+        SELECT box_code FROM @expired_boxes;
+        SELECT drive_file_id FROM @expired_drive;
         RETURN;
     END
 
