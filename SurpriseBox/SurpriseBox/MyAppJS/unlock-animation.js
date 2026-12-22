@@ -89,6 +89,7 @@ const viewedBoxes = new Set();
 function markCardViewed(c) {
     if (c && c._boxCode && !viewedBoxes.has(c._boxCode) && window.SurpriseBoxClient) {
         viewedBoxes.add(c._boxCode);
+        // Mark card as viewed on server & clear 9-box cycle once all cards in this batch are viewed
         SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(c._boxCode).catch(() => { });
         if (totalUnlockBoxes > 0 && viewedBoxes.size >= totalUnlockBoxes) {
             SurpriseBoxClient.setUnlockCycle([]);
@@ -262,7 +263,9 @@ $('#btnShareWhatsApp, #btnShareInstagram').on('click', async function () {
     const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
     const file = new File([blob], 'mystery-box-story.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); return; } catch (e) { }
+        try {
+            await navigator.share({ files: [file] }); return;
+        } catch (e) { }
     }
     const shareText = encodeURIComponent((c.title || 'Mystery Box') + (c.note ? '\n' + c.note : ''));
     window.open(isWhatsApp ? `https://wa.me/?text=${shareText}` : 'https://www.instagram.com/', '_blank');
@@ -277,11 +280,14 @@ $(document).ready(async function () {
             const [srvRes, localBoxes] = await Promise.all([fetch('/Home/GetMyBoxes', { cache: 'no-store' }), SurpriseBoxClient.getAllBoxes()]);
             const srv = await srvRes.json();
             const keyMap = {};
-            (localBoxes || []).forEach(b => { if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey; });
+            (localBoxes || []).forEach(b => {
+                if (b && b.boxCode && b.aesKey) keyMap[b.boxCode] = b.aesKey;
+            });
             const allInbox = SurpriseBoxClient.filterRoom1Boxes(srv && srv.boxes);
             const cycleCodes = SurpriseBoxClient.getUnlockCycle();
             let inboxBoxes = allInbox.slice(0, 9);
             if (allInbox.length >= 9) {
+                // Save 9-box unlock cycle in localStorage so partial progress (e.g. 5 opened, 4 close) persists on dashboard
                 SurpriseBoxClient.setUnlockCycle(inboxBoxes.map(b => b.boxCode));
             } else if (cycleCodes.length > 0) {
                 const cycleRemaining = allInbox.filter(b => cycleCodes.includes(b.boxCode));
@@ -297,11 +303,14 @@ $(document).ready(async function () {
                 return;
             }
 
-            // Restore missing aesKeys from Firestore (user boxes + sharedBoxes) so all 12 boxes decrypt
+            // Step 1: If aesKey is missing in local IndexedDB, pull from user's Firebase Firestore boxes
             if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.syncFromFirestore) {
                 const synced = await SurpriseBoxClient.syncFromFirestore().catch(() => []);
-                (synced || []).forEach(b => { if (b && b.boxCode && b.aesKey && !keyMap[b.boxCode]) keyMap[b.boxCode] = b.aesKey; });
+                (synced || []).forEach(b => {
+                    if (b && b.boxCode && b.aesKey && !keyMap[b.boxCode]) keyMap[b.boxCode] = b.aesKey;
+                });
             }
+            // Step 2: If still missing, fallback to Firebase Firestore sharedBoxes collection
             if (inboxBoxes.some(bx => !keyMap[bx.boxCode]) && SurpriseBoxClient.getSharedBoxKey) {
                 await Promise.all(inboxBoxes.filter(bx => !keyMap[bx.boxCode]).map(async (bx) => {
                     const sk = await SurpriseBoxClient.getSharedBoxKey(bx.boxCode).catch(() => null);
@@ -318,6 +327,7 @@ $(document).ready(async function () {
             totalUnlockBoxes = inboxBoxes.length;
             await Promise.all(inboxBoxes.map(async (bx) => {
                 const k = keyMap[bx.boxCode];
+                // Step 3: If aesKey is missing in both Local IndexedDB and Firebase, skip this box
                 if (!k) {
                     console.warn('[Unlock] Missing aesKey, skipping box:', bx.boxCode);
                     return;

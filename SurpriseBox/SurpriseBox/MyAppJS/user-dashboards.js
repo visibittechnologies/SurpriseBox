@@ -20,9 +20,11 @@ function renderVaultDashboard(count, status, latest, openedCount) {
     let slotsHtml = '';
     for (let i = 0; i < 9; i++) {
         if (i < opened) {
+            // Render already-viewed slots with open box icon ("Opened")
             const cls = colors[i % colors.length];
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] opacity-75 ' + cls + '"><img src="' + logoBaseUrl + 'Mysterybox-logo.png" alt="Opened Box" class="w-14 h-14 object-contain" /><span class="font-label text-label-sm">Opened</span></div>';
         } else if (i < opened + count) {
+            // Render remaining unviewed slots with closed/locked box icon
             const cls = colors[i % colors.length];
             slotsHtml += '<div class="rounded-lg p-md border flex flex-col items-center justify-center gap-xs text-center min-h-[104px] anim-wiggle ' + cls + '"><img src="' + logoBaseUrl + 'surprise-2-50kb.png" alt="Mystery Box" class="w-14 h-14 object-contain anim-box-logo" style="animation-delay:' + (i * 180) + 'ms;" /><span class="font-label text-label-sm">Mystery ' + (i + 1) + '</span></div>';
         } else {
@@ -91,6 +93,7 @@ $(document).ready(async function () {
         let openedCount = 0;
         let cycleCodes = SurpriseBoxClient.getUnlockCycle();
         if (activeRole === 'INBOX') {
+            // Compare saved 9-box unlock cycle with remaining unviewed server boxes (e.g. 9 - 4 = 5 opened, 4 close)
             if (list.length < 9 && cycleCodes.length > 0 && serverReady) {
                 const unviewedSet = new Set(list.map(b => b.boxCode));
                 const remaining = cycleCodes.filter(c => unviewedSet.has(c));

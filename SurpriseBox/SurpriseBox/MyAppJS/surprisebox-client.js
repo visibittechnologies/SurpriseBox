@@ -481,7 +481,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         } catch (e) { }
     }
 
-    // Resolve box AES key from URL hash -> IndexedDB -> Firestore sharedBoxes
+    // Resolve box AES key: 1) URL #key= -> 2) Local IndexedDB -> 3) Firebase Firestore sharedBoxes (returns '' if missing)
     async function resolveBoxKey(boxCode, hashKey) {
         if (hashKey) return hashKey;
         if (!boxCode) return '';
