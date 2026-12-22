@@ -83,12 +83,16 @@ function renderCard(index) {
 }
 
 let mediaBlobsReady = false;
+let totalUnlockBoxes = 0;
 
 const viewedBoxes = new Set();
 function markCardViewed(c) {
     if (c && c._boxCode && !viewedBoxes.has(c._boxCode) && window.SurpriseBoxClient) {
         viewedBoxes.add(c._boxCode);
         SurpriseBoxClient.markBoxAsViewedAndPurgeLocalData(c._boxCode).catch(() => { });
+        if (totalUnlockBoxes > 0 && viewedBoxes.size >= totalUnlockBoxes) {
+            SurpriseBoxClient.setUnlockCycle([]);
+        }
     }
 }
 
@@ -311,6 +315,7 @@ $(document).ready(async function () {
             }
 
             let allItems = [];
+            totalUnlockBoxes = inboxBoxes.length;
             await Promise.all(inboxBoxes.map(async (bx) => {
                 const k = keyMap[bx.boxCode];
                 if (!k) {

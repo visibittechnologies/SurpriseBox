@@ -126,12 +126,11 @@ $(document).ready(async function () {
         $('.role-tab').removeClass('bg-primary text-on-primary shadow-[0_6px_16px_rgba(79,70,229,0.24)]').addClass('bg-surface-card text-on-surface-muted border border-outline');
     }
 
-    // 1. Instant render from IndexedDB first (no waiting on SQL or Firestore)
+    // 1. Fetch live server truth first; keep IndexedDB as offline fallback (prevents stale 9-box flash)
     const serverSync = fetch('/Home/GetMyBoxes', { cache: 'no-store' }).then(res => res.json()).catch(() => null);
     const localBoxes = window.SurpriseBoxClient ? await SurpriseBoxClient.getAllBoxes().catch(() => []) : [];
     const localMap = {};
     localBoxes.forEach(b => { if (b && b.boxCode) localMap[b.boxCode] = b; });
-    if (localBoxes.length > 0) applyBoxes(localBoxes.slice().reverse());
 
     // 2. Background SQL sync; cache full box metadata back to IndexedDB
     try {
@@ -157,10 +156,10 @@ $(document).ready(async function () {
                     }).catch(() => { });
                 });
             }
-        } else if (localBoxes.length === 0) {
-            applyBoxes([]);
+        } else {
+            applyBoxes(localBoxes.length > 0 ? localBoxes.slice().reverse() : []);
         }
-    } catch (e) { if (localBoxes.length === 0) applyBoxes([]); }
+    } catch (e) { applyBoxes(localBoxes.length > 0 ? localBoxes.slice().reverse() : []); }
 
     // 3. Non-blocking background Firestore key sync into IndexedDB only for boxes missing aesKey
     if (mergedBoxes.some(b => !b.aesKey) && window.SurpriseBoxClient) {

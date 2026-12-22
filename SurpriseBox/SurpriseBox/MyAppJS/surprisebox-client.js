@@ -457,6 +457,7 @@ var SurpriseBoxClient = window.SurpriseBoxClient = (function () {
         if (!boxCode) return;
         await fetch('/Home/MarkBoxViewed', {
             method: 'POST',
+            keepalive: true,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ boxCode: boxCode })
         });
