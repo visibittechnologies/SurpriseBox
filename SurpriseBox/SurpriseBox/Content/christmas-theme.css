@@ -1,0 +1,265 @@
+/* Shared Christmas Theme (UI-only, zero backend/JS logic changes) */
+.xmas-app-outer {
+    background: radial-gradient(circle at 50% 35%, #FFFBF6 0%, #F7EAE0 55%, #EFE0D3 100%);
+}
+
+.xmas-app-shell {
+    position: relative;
+    background-color: #FAF0EA;
+}
+
+.xmas-app-bg-layer {
+    background-color: #FAF0EA;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+/* Let Christmas background show through every Home page wrapper */
+.xmas-app-shell > div.relative.z-10 > .bg-surface,
+.xmas-app-shell > div.relative.z-10 > div > .bg-surface,
+.xmas-app-shell > div.relative.z-10 > main.bg-surface {
+    background-color: transparent !important;
+}
+
+/* Soft frosted Christmas cards across all Home pages */
+.xmas-app-shell .bg-surface-card {
+    background-color: rgba(252, 247, 242, 0.88) !important;
+    border-color: rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 8px 22px rgba(92, 50, 24, 0.08);
+    backdrop-filter: blur(6px);
+}
+
+/* Harmonize remaining blue/indigo accents to Christmas crimson across Home pages */
+.xmas-app-shell .text-primary {
+    color: #B80D18 !important;
+}
+
+.xmas-app-shell .text-on-primary-soft {
+    color: #7A1C22 !important;
+}
+
+.xmas-app-shell .bg-primary-soft\/60,
+.xmas-app-shell .bg-primary-soft\/40 {
+    background-color: rgba(253, 240, 236, 0.85) !important;
+}
+
+/* Unify primary purple/coral gradients to Christmas crimson across Home pages */
+.xmas-app-shell button.from-primary.via-orchid-purple.to-warm-coral,
+.xmas-app-shell a.from-primary.via-orchid-purple.to-warm-coral,
+.xmas-app-shell div.from-primary.via-orchid-purple.to-warm-coral {
+    background: linear-gradient(180deg, #CF131F 0%, #A40914 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 18px rgba(164, 9, 20, 0.26) !important;
+}
+
+.xmas-app-shell .bg-gradient-to-r.from-primary.to-warm-coral {
+    background: linear-gradient(90deg, #8F0A14 0%, #C8121E 55%, #F43F5E 100%) !important;
+}
+
+/* Room 1 / Room 2 Switcher */
+.xmas-role-active,
+.role-tab.from-primary {
+    background: linear-gradient(180deg, #CF131F 0%, #A40914 100%) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+    box-shadow: 0 8px 18px rgba(164, 9, 20, 0.28) !important;
+    border-radius: 9999px !important;
+}
+
+.role-tab:not(.from-primary) {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #262220 !important;
+    border: 1px solid rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 4px 12px rgba(92, 50, 24, 0.07) !important;
+    border-radius: 9999px !important;
+}
+
+.role-tab:not(.from-primary) .material-symbols-outlined {
+    color: #B80D18 !important;
+}
+
+/* Progress Bar */
+#barBoxesProgress {
+    background: linear-gradient(90deg, #8F0A14 0%, #C8121E 55%, #F43F5E 100%) !important;
+}
+
+/* Shuffle & Open All Button (active vs clearly disabled) */
+[data-component-id="button-primary-disabled"] {
+    background: linear-gradient(180deg, #CF131F 0%, #A40914 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid transparent !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 8px 20px rgba(158, 8, 18, 0.28) !important;
+    transition: all 0.2s ease;
+}
+
+[data-component-id="button-primary-disabled"]:disabled {
+    background: rgba(241, 233, 229, 0.92) !important;
+    color: #8A766E !important;
+    border: 1px solid rgba(200, 178, 168, 0.65) !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+    opacity: 0.92 !important;
+}
+
+/* Full-width balanced 3x3 Vault Grid (no extra left/right gap, no scrollbar) */
+#vaultSlotsGrid {
+    width: 100% !important;
+    gap: 10px !important;
+}
+
+#vaultSlotsGrid > button {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1.5px dashed rgba(150, 72, 62, 0.65) !important;
+    border-radius: 16px !important;
+    color: #2A2422 !important;
+    width: 100% !important;
+    height: 92px !important;
+    min-height: 92px !important;
+    padding: 8px !important;
+    backdrop-filter: blur(2px);
+    text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+}
+
+#vaultSlotsGrid > button .material-symbols-outlined {
+    color: #B80D18 !important;
+    font-weight: 700;
+    font-size: 22px !important;
+}
+
+#vaultSlotsGrid > div,
+#vaultSlotsGrid > a {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1.5px solid rgba(184, 13, 24, 0.45) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    height: 92px !important;
+    min-height: 92px !important;
+    padding: 8px 6px !important;
+    gap: 4px !important;
+    backdrop-filter: blur(2px);
+    text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+}
+
+#vaultSlotsGrid > div img,
+#vaultSlotsGrid > a img {
+    width: 50px !important;
+    height: 50px !important;
+}
+
+/* Falling Snowfall Overlay */
+@keyframes xmasSnowDrift {
+    0% { transform: translate3d(0, -14px, 0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.92; }
+    50% { transform: translate3d(18px, 50vh, 0) rotate(180deg); opacity: 0.9; }
+    90% { opacity: 0.88; }
+    100% { transform: translate3d(-10px, 105vh, 0) rotate(360deg); opacity: 0; }
+}
+
+.xmas-bg-flake {
+    position: fixed;
+    top: -16px;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 1), 0 1px 3px rgba(130, 95, 70, 0.16);
+    animation: xmasSnowDrift linear infinite;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.xmas-bg-crystal {
+    position: fixed;
+    top: -20px;
+    color: #FFFFFF;
+    line-height: 1;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 1px 4px rgba(140, 100, 72, 0.25);
+    animation: xmasSnowDrift linear infinite;
+    pointer-events: none;
+    user-select: none;
+    z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xmas-bg-flake, .xmas-bg-crystal { animation: none !important; }
+}
+
+/* Login Page Christmas Styles (moved from Views/Account/Index.cshtml) */
+@keyframes floatSlow {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(1.2deg); }
+}
+
+@keyframes sparklePulse {
+    0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+    50% { transform: scale(1.1) rotate(10deg); opacity: 1; }
+}
+
+@keyframes popIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes snowFall {
+    0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+    8% { opacity: 0.95; }
+    50% { transform: translate3d(20px, 50vh, 0) rotate(180deg); opacity: 0.92; }
+    90% { opacity: 0.9; }
+    100% { transform: translate3d(-10px, 108vh, 0) rotate(360deg); opacity: 0; }
+}
+
+.anim-float { animation: floatSlow 3.8s ease-in-out infinite; }
+.anim-sparkle { animation: sparklePulse 2.8s ease-in-out infinite; }
+.anim-pop { animation: popIn 0.45s cubic-bezier(0.2, 0, 0, 1) both; }
+
+.xmas-outer-bg {
+    background: radial-gradient(circle at 50% 40%, #FFFBF5 0%, #F7EAE0 55%, #EFE0D3 100%);
+}
+
+.xmas-card-bg {
+    background-image: url('images/christmas-login-bg.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
+.xmas-snow-dot {
+    position: absolute;
+    top: -16px;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 1), 0 1px 3px rgba(130, 95, 70, 0.16);
+    animation-name: snowFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    pointer-events: none;
+}
+
+.xmas-snow-flake {
+    position: absolute;
+    top: -20px;
+    color: #FFFFFF;
+    line-height: 1;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 1px 4px rgba(140, 100, 72, 0.25);
+    animation-name: snowFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    pointer-events: none;
+    user-select: none;
+}
+
+.xmas-google-btn {
+    background: linear-gradient(180deg, #D91622 0%, #B80D18 52%, #960610 100%);
+    box-shadow:
+        0 10px 24px rgba(150, 6, 16, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.xmas-google-btn:hover {
+    background: linear-gradient(180deg, #E21B28 0%, #C2101B 52%, #A00913 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anim-float, .anim-sparkle, .anim-pop, .xmas-snow-dot, .xmas-snow-flake { animation: none !important; }
+}

@@ -43,7 +43,7 @@
         }
         .sb-orbit { animation: sbOrbitSpin 8s linear infinite; }
         .sb-striped-bar {
-            background-image: linear-gradient(90deg, #6366F1, #A855F7, #EC4899);
+            background-image: linear-gradient(90deg, #8F0A14, #C8121E, #F43F5E);
             position: relative;
             overflow: hidden;
         }
@@ -61,38 +61,25 @@
         }
         .sb-anim-border {
             position: relative;
-            border: 2px solid transparent !important;
-            background-image: linear-gradient(rgba(243, 244, 250, 0.92), rgba(243, 244, 250, 0.92)), linear-gradient(120deg, #6366F1, #A855F7, #EC4899, #38BDF8, #6366F1);
-            background-origin: border-box;
-            background-clip: padding-box, border-box;
-            background-size: 100% 100%, 250% 250%;
-            animation: sbBorderGlow 4s ease infinite;
+            background: rgba(252, 247, 242, 0.88);
+            border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
         }
-        .sb-cursor { display: inline-block; width: 2px; height: 1em; background: #4F46E5; vertical-align: text-bottom; margin-left: 2px; animation: sbBlink 0.8s infinite; }
+        .sb-cursor { display: inline-block; width: 2px; height: 1em; background: #B80D18; vertical-align: text-bottom; margin-left: 2px; animation: sbBlink 0.8s infinite; }
         @@media (prefers-reduced-motion: reduce) {
             .anim-img-breathe, .anim-msg-float, .sb-cursor { animation: none !important; }
         }
     </style>
 }
 
-    <div class="relative min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-[#E8EBF5] flex flex-col p-lg overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="relative w-full max-w-full sm:max-w-[430px] mx-auto bg-transparent flex flex-col p-4 overflow-hidden">
 
-        <!-- Subtle Calm Water / Ripple Blobs Behind Card -->
-        <div aria-hidden="true" class="pointer-events-none absolute -top-16 -left-16 w-64 h-64 rounded-full bg-slate-300/40 blur-3xl anim-water-1"></div>
-        <div aria-hidden="true" class="pointer-events-none absolute top-1/3 -right-16 w-72 h-72 rounded-full bg-indigo-200/30 blur-3xl anim-water-2"></div>
-        <div aria-hidden="true" class="pointer-events-none absolute -bottom-16 left-1/4 w-64 h-64 rounded-full bg-slate-300/35 blur-3xl anim-water-1"></div>
-
-        <!-- Full-Screen Tinder-Style Swipeable Card Stack (Zero Extra Buttons / Zero Distraction) -->
+        <!-- Single Clean Surprise Card (Christmas bg shows behind) -->
         <main class="relative flex-1 flex flex-col">
 
-            <!-- Subtle Stacked Cards Behind for Swipe Depth -->
-            <div aria-hidden="true" class="absolute inset-x-4 top-4 bottom-2 rounded-2xl bg-amber-soft border border-amber-gold/30 shadow-[0_6px_20px_rgba(17,24,39,0.05)] rotate-2 scale-[0.95]"></div>
-            <div aria-hidden="true" class="absolute inset-x-2 top-2 bottom-1 rounded-2xl bg-orchid-soft border border-orchid-purple/25 shadow-[0_8px_24px_rgba(17,24,39,0.07)] -rotate-1 scale-[0.97]"></div>
-
             <!-- Full-Screen Active Surprise Card -->
-            <article id="active-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="swipe-card sb-anim-border relative z-20 h-auto min-h-[500px] rounded-2xl backdrop-blur-md p-xl shadow-[0_8px_24px_rgba(15,23,42,0.06)] flex flex-col justify-between gap-lg cursor-grab active:cursor-grabbing anim-pop overflow-hidden">
+            <article id="active-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="swipe-card sb-anim-border relative z-20 h-auto min-h-[500px] rounded-[22px] backdrop-blur-md p-xl shadow-[0_10px_28px_rgba(92,50,24,0.12)] flex flex-col justify-between gap-lg cursor-grab active:cursor-grabbing anim-pop overflow-hidden">
                 <!-- Shuffling All Boxes Intro Overlay -->
-                <div id="shuffling-overlay" class="hidden absolute inset-0 z-30 bg-gradient-to-b from-[#F5F3FF]/95 via-[#FAF5FF]/95 to-[#FDF2F8]/95 backdrop-blur-md flex flex-col items-center justify-center p-xl text-center gap-lg transition-opacity duration-300">
+                <div id="shuffling-overlay" class="hidden absolute inset-0 z-30 bg-[#FCF7F2]/95 backdrop-blur-md flex flex-col items-center justify-center p-xl text-center gap-lg transition-opacity duration-300">
                     <div class="relative w-44 h-44 flex items-center justify-center">
                         <div class="absolute inset-2 rounded-full border-2 border-purple-400/50 shadow-[0_0_24px_rgba(168,85,247,0.35)] sb-orbit">
                             <span class="absolute -top-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-lg bg-white shadow-md flex items-center justify-center text-purple-600">
@@ -160,7 +147,7 @@
                         </h1>
                     </div>
 
-                    <span data-component-id="badge-counter" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-soft text-on-primary-soft shrink-0">
+                    <span data-component-id="badge-counter" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-[#FDF0EC] border border-[#F2CFC7] text-[#B80D18] shrink-0">
                         <span id="card-tag" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">1 / 9</span>
                     </span>
                 </header>
@@ -182,15 +169,15 @@
                     <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
 
                     <div id="card-text-box" class="flex-1 flex flex-col justify-start gap-md">
-                        <div id="card-note-wrap" class="rounded-2xl bg-[#EAEDF7]/90 backdrop-blur-sm border border-indigo-200/40 p-xl flex flex-col justify-start gap-md h-auto">
-                            <div class="flex items-center pb-sm border-b border-primary/10">
-                                <a href="https://mysteryboxes.me/" target="_blank" rel="noopener noreferrer" data-component-id="badge-coral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-sm text-black hover:opacity-80 transition-opacity">
+                        <div id="card-note-wrap" class="rounded-2xl bg-white/75 backdrop-blur-sm border border-[#EFE1D8] p-xl flex flex-col justify-start gap-md h-auto">
+                            <div class="flex items-center pb-sm border-b border-[#EFE1D8]">
+                                <a href="https://mysteryboxes.me/" target="_blank" rel="noopener noreferrer" data-component-id="badge-coral" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-sm text-[#1F242B] hover:opacity-80 transition-opacity">
                                     <img src="@Url.Content("~/Content/Logo/Mysterybox-logo.png")" alt="MysteryBoxes" class="w-7 h-7 object-contain shrink-0" />
                                     <span data-design-text-token="label-md" class="font-label text-lg font-bold tracking-wide">mysteryboxes.me</span>
                                 </a>
                             </div>
                             <h1 id="card-media-title" class="hidden font-headline text-headline-lg text-on-surface text-balance"></h1>
-                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
+                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-[#8F0A14] via-[#B80D18] to-[#D97706] bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
                                 Please wait... Unwrapping your Mystery Box surprises! &#10024;
                             </p>
                         </div>
@@ -246,7 +233,7 @@
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swipe</span>
                         <span>Swipe</span>
                     </span>
-                    <button id="btnNextCard" type="button" aria-label="Next surprise" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 text-white shadow-md hover:opacity-95 transition-opacity font-label text-label-sm">
+                    <button id="btnNextCard" type="button" aria-label="Next surprise" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-gradient-to-b from-[#CF131F] to-[#A40914] text-white shadow-md hover:opacity-95 transition-opacity font-label text-label-sm">
                         <span>Next</span>
                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
                     </button>

@@ -242,6 +242,9 @@
     <Content Include="Doc\Table\tbl_user.sql" />
     <Content Include="Content\Logo\surprise-2-50kb.jpeg" />
     <Content Include="Content\Home\Image\mystery-box-og.jpg" />
+    <Content Include="Content\images\christmas-login-bg.jpg" />
+    <Content Include="Content\images\christmas-mystery-box.jpg" />
+    <Content Include="Content\christmas-theme.css" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />

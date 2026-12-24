@@ -12,33 +12,33 @@
                      currentAction.Equals("Profile", StringComparison.OrdinalIgnoreCase);
 }
 
-<!-- Bottom Navigation Bar (Fixed) -->
-<nav aria-label="Main navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-full sm:max-w-[430px] z-30 rounded-t-2xl border-t-2 border-primary/20 bg-gradient-to-r from-surface-card via-primary-soft/30 to-coral-soft/30 backdrop-blur-md shadow-[0_-8px_24px_rgba(79,70,229,0.12)] px-lg pt-sm pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around">
+<!-- Bottom Navigation Bar (Floating Christmas Pill) -->
+<nav aria-label="Main navigation" class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[406px] z-30 rounded-[26px] border border-white/95 bg-white/92 backdrop-blur-md shadow-[0_12px_30px_rgba(92,50,24,0.16)] px-3 py-1.5 flex items-center justify-around">
     <a href="@Url.Action("Userdashboards", "Home")"
        @(isHome ? "aria-current=\"page\"" : "")
-       class="flex flex-col items-center gap-xs px-md py-xs rounded-xl transition-all @(isHome ? "bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]" : "text-on-surface-muted hover:text-primary")">
-        <span class="material-symbols-outlined text-[22px]" @(isHome ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">home</span>
-        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+       class="flex flex-col items-center justify-center gap-0.5 min-w-[68px] px-4 py-1.5 rounded-[22px] transition-all @(isHome ? "bg-gradient-to-b from-[#CF131F] to-[#A40914] text-white shadow-[0_6px_14px_rgba(164,9,20,0.32)]" : "text-[#2A2624] hover:text-[#B80D18]")">
+        <span class="material-symbols-outlined text-[21px]" @(isHome ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-[11px] font-semibold">Home</span>
     </a>
 
     <a href="@Url.Action("CreateSurpriBox", "Home")"
        @(isCreate ? "aria-current=\"page\"" : "")
-       class="flex flex-col items-center gap-xs px-md py-xs rounded-xl transition-all @(isCreate ? "bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]" : "text-on-surface-muted hover:text-warm-coral")">
-        <span class="material-symbols-outlined text-[22px]" @(isCreate ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">add_box</span>
-        <span data-design-text-token="label-sm" class="font-label text-label-sm">Create</span>
+       class="flex flex-col items-center justify-center gap-0.5 min-w-[68px] px-4 py-1.5 rounded-[22px] transition-all @(isCreate ? "bg-gradient-to-b from-[#CF131F] to-[#A40914] text-white shadow-[0_6px_14px_rgba(164,9,20,0.32)]" : "text-[#2A2624] hover:text-[#B80D18]")">
+        <span class="material-symbols-outlined text-[21px]" @(isCreate ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">add_box</span>
+        <span data-design-text-token="label-sm" class="font-label text-[11px] font-semibold">Create</span>
     </a>
 
     <a href="@Url.Action("Outbox", "Home")"
        @(isOutbox ? "aria-current=\"page\"" : "")
-       class="flex flex-col items-center gap-xs px-md py-xs rounded-xl transition-all @(isOutbox ? "bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]" : "text-on-surface-muted hover:text-primary")">
-        <span class="material-symbols-outlined text-[22px]" @(isOutbox ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">outbox</span>
-        <span data-design-text-token="label-sm" class="font-label text-label-sm">Outbox</span>
+       class="flex flex-col items-center justify-center gap-0.5 min-w-[68px] px-4 py-1.5 rounded-[22px] transition-all @(isOutbox ? "bg-gradient-to-b from-[#CF131F] to-[#A40914] text-white shadow-[0_6px_14px_rgba(164,9,20,0.32)]" : "text-[#2A2624] hover:text-[#B80D18]")">
+        <span class="material-symbols-outlined text-[21px]" @(isOutbox ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">outbox</span>
+        <span data-design-text-token="label-sm" class="font-label text-[11px] font-semibold">Outbox</span>
     </a>
 
     <a href="@Url.Action("Profile", "Home")"
        @(isProfile ? "aria-current=\"page\"" : "")
-       class="flex flex-col items-center gap-xs px-md py-xs rounded-xl transition-all @(isProfile ? "bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary shadow-[0_4px_12px_rgba(79,70,229,0.28)]" : "text-on-surface-muted hover:text-primary")">
-        <span class="material-symbols-outlined text-[22px]" @(isProfile ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">person</span>
-        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+       class="flex flex-col items-center justify-center gap-0.5 min-w-[68px] px-4 py-1.5 rounded-[22px] transition-all @(isProfile ? "bg-gradient-to-b from-[#CF131F] to-[#A40914] text-white shadow-[0_6px_14px_rgba(164,9,20,0.32)]" : "text-[#2A2624] hover:text-[#B80D18]")">
+        <span class="material-symbols-outlined text-[21px]" @(isProfile ? "style=\"font-variation-settings: 'FILL' 1;\"" : "") aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-[11px] font-semibold">Profile</span>
     </a>
 </nav>

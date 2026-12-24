@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F5EBE5" />
     <title>@ViewBag.Title - Mystery Box</title>
     @{
         var ogTitle = (ViewBag.OgTitle as string) ?? "Mystery Box &mdash; Send a mystery. Unlock 12 surprises.";
@@ -141,12 +142,13 @@
             vertical-align: middle;
         }
     </style>
+    <link rel="stylesheet" href="@Url.VersionedContent("~/Content/christmas-theme.css")" />
     @RenderSection("styles", required: false)
     <link rel="apple-touch-icon" sizes="180x180" href="~/Content/favicon_io/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="~/Content/favicon_io/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="~/Content/favicon_io/favicon-16x16.png" />
     <link rel="shortcut icon" href="~/Content/favicon_io/favicon.ico" />
-    <link rel="manifest" href="~/Content/favicon_io/site.webmanifest" />
+    <link rel="manifest" href="~/Content/favicon_io/site.webmanifest?v=2" />
     <link rel="stylesheet" href="~/Content/loader/Loader.css?v=20261216" />
     <!-- Google Tag Manager -->
     <script>
@@ -185,12 +187,41 @@
     }
     else if (isHomeController)
     {
-        <div class="min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col justify-between overflow-x-hidden">
-            @Html.Partial("_HeaderMenu")
-            <div class="flex-1 flex flex-col pb-20">
-                @RenderBody()
+        <div class="xmas-app-outer min-h-[100dvh] w-full flex justify-center">
+            <div class="xmas-app-shell min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto flex flex-col justify-between overflow-x-hidden sm:shadow-[0_24px_60px_rgba(92,50,24,0.14)]">
+                <!-- Fixed 430px Christmas background image (matches Login page) -->
+                <div class="xmas-app-bg-layer pointer-events-none fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-full sm:max-w-[430px] z-0" style="background-image: linear-gradient(180deg, rgba(255, 248, 244, 0.08) 0%, rgba(255, 248, 244, 0.22) 50%, rgba(255, 248, 244, 0.10) 100%), url('@Url.Content("~/Content/images/christmas-login-bg.jpg")');" aria-hidden="true"></div>
+                <!-- Falling snowfall overlay (shared across pages) -->
+                <div class="pointer-events-none fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-full sm:max-w-[430px] overflow-hidden z-20" aria-hidden="true">
+                    <span class="xmas-bg-flake" style="left:4%; width:6px; height:6px; animation-duration:7.5s; animation-delay:0s;"></span>
+                    <span class="xmas-bg-flake" style="left:11%; width:5px; height:5px; animation-duration:9s; animation-delay:1.4s;"></span>
+                    <span class="xmas-bg-crystal" style="left:16%; font-size:14px; animation-duration:10.5s; animation-delay:0.4s;">&#10052;</span>
+                    <span class="xmas-bg-flake" style="left:22%; width:7px; height:7px; animation-duration:8.5s; animation-delay:2.6s;"></span>
+                    <span class="xmas-bg-flake" style="left:29%; width:5px; height:5px; animation-duration:7s; animation-delay:3.8s;"></span>
+                    <span class="xmas-bg-crystal" style="left:35%; font-size:11px; animation-duration:11.5s; animation-delay:1.9s;">&#10052;</span>
+                    <span class="xmas-bg-flake" style="left:41%; width:6px; height:6px; animation-duration:9.5s; animation-delay:0.7s;"></span>
+                    <span class="xmas-bg-flake" style="left:48%; width:5px; height:5px; animation-duration:8s; animation-delay:3.1s;"></span>
+                    <span class="xmas-bg-flake" style="left:54%; width:8px; height:8px; animation-duration:10s; animation-delay:1.2s;"></span>
+                    <span class="xmas-bg-crystal" style="left:60%; font-size:15px; animation-duration:12s; animation-delay:2.3s;">&#10052;</span>
+                    <span class="xmas-bg-flake" style="left:66%; width:6px; height:6px; animation-duration:7.8s; animation-delay:0.2s;"></span>
+                    <span class="xmas-bg-flake" style="left:72%; width:5px; height:5px; animation-duration:9.2s; animation-delay:4.2s;"></span>
+                    <span class="xmas-bg-flake" style="left:78%; width:7px; height:7px; animation-duration:8.4s; animation-delay:1.6s;"></span>
+                    <span class="xmas-bg-crystal" style="left:84%; font-size:13px; animation-duration:10.8s; animation-delay:3.5s;">&#10052;</span>
+                    <span class="xmas-bg-flake" style="left:89%; width:5px; height:5px; animation-duration:7.2s; animation-delay:0.9s;"></span>
+                    <span class="xmas-bg-flake" style="left:95%; width:6px; height:6px; animation-duration:9.6s; animation-delay:2.8s;"></span>
+                    <span class="xmas-bg-flake" style="left:14%; width:6px; height:6px; animation-duration:8.8s; animation-delay:5.1s;"></span>
+                    <span class="xmas-bg-flake" style="left:33%; width:7px; height:7px; animation-duration:9.8s; animation-delay:4.6s;"></span>
+                    <span class="xmas-bg-flake" style="left:57%; width:5px; height:5px; animation-duration:7.6s; animation-delay:5.4s;"></span>
+                    <span class="xmas-bg-flake" style="left:75%; width:6px; height:6px; animation-duration:8.9s; animation-delay:4.9s;"></span>
+                    <span class="xmas-bg-crystal" style="left:46%; font-size:12px; animation-duration:11s; animation-delay:4.4s;">&#10052;</span>
+                    <span class="xmas-bg-crystal" style="left:9%; font-size:12px; animation-duration:11.2s; animation-delay:3.2s;">&#10052;</span>
+                </div>
+                @Html.Partial("_HeaderMenu")
+                <div class="relative z-10 flex-1 flex flex-col pb-[76px]">
+                    @RenderBody()
+                </div>
+                @Html.Partial("_FooterMenu")
             </div>
-            @Html.Partial("_FooterMenu")
         </div>
     }
     else

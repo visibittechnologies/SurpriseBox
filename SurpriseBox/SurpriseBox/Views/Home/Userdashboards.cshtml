@@ -32,67 +32,65 @@
     </style>
 }
 
-    <div class="min-h-[100dvh] w-full max-w-full sm:max-w-[430px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="w-full max-w-full sm:max-w-[430px] mx-auto flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
 
         
-        <!-- Main Scrollable Content -->
-        <main class="flex-1 flex flex-col gap-lg px-xl pb-2xl">
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col gap-2.5 px-4 pt-1 pb-2">
 
             <!-- Hero Progress Card -->
-            <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card p-xl border border-outline-subtle shadow-[0_6px_20px_rgba(79,70,229,0.07)] flex flex-col gap-lg anim-pop" style="animation-delay: 60ms;">
-                <header class="flex items-center justify-between gap-sm">
-                    <div class="flex flex-col gap-xs">
-                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-coral-soft uppercase tracking-wider">Your Mystery Vault</span>
-                        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums" id="lblBoxesCollected">0 / 9 Boxes Collected</h2>
+            <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-[20px] bg-[#FCF7F2]/94 backdrop-blur-sm px-4 py-3 border border-white/95 shadow-[0_10px_28px_rgba(92,50,24,0.10)] flex flex-col gap-2.5 anim-pop" style="animation-delay: 60ms;">
+                <header class="flex items-center justify-between gap-2.5">
+                    <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+                        <span data-design-text-token="label-sm" class="font-label text-[10.5px] font-bold text-[#B80D18] uppercase tracking-wider">Your Mystery Vault</span>
+                        <h2 data-design-text-token="headline-md" class="font-headline text-[19px] leading-[23px] font-bold text-[#1F242B] tabular-nums" id="lblBoxesCollected">0 / 9 Boxes Collected</h2>
+
+                        <!-- Colorful Crimson Progress Bar -->
+                        <div class="w-full h-2.5 rounded-full bg-[#EFE3DC] overflow-hidden mt-1.5" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="9" aria-label="Boxes collected">
+                            <div class="h-full w-0 rounded-full bg-gradient-to-r from-[#8F0A14] via-[#C8121E] to-[#F43F5E] transition-all duration-surface-enter" id="barBoxesProgress"></div>
+                        </div>
+                        <p data-design-text-token="body-sm" class="font-body text-[11.5px] text-[#5C4E47] mt-0.5">
+                            <span id="lblBoxesRemaining">Collect 9 more boxes to unlock and shuffle.</span>
+                        </p>
                     </div>
-                    <div class="w-10 h-10 rounded-md bg-gradient-to-br from-primary-soft to-orchid-soft text-primary flex items-center justify-center shrink-0">
-                        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+                    <div class="w-16 h-16 rounded-[15px] bg-[#FAF3EC] border border-white/90 shadow-[0_8px_18px_rgba(120,62,32,0.12)] overflow-hidden shrink-0 anim-box-logo">
+                        <img src="~/Content/images/christmas-mystery-box.jpg" alt="Mystery Box" class="w-full h-full object-cover" />
                     </div>
                 </header>
 
-                <!-- Colorful Gradient Progress Bar -->
-                <div class="flex flex-col gap-xs">
-                    <div class="w-full h-3 rounded-full bg-surface-subtle overflow-hidden" role="progressbar" aria-valuenow="4" aria-valuemin="0" aria-valuemax="12" aria-label="4 of 12 boxes collected">
-                        <div class="h-full w-0 rounded-full bg-gradient-to-r from-primary via-orchid-purple to-warm-coral transition-all duration-surface-enter" id="barBoxesProgress"></div>
-                    </div>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
-                        <span id="lblBoxesRemaining">Collect 9 more boxes to unlock and shuffle.</span>
-                    </p>
-                </div>
-
                 <!-- Locked Shuffle & Open All Button -->
                 <footer>
-                    <button data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="w-full inline-flex items-center justify-center gap-sm rounded-md bg-surface text-on-surface-muted px-lg py-md border border-outline cursor-not-allowed">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
-                        <span data-design-text-token="label-md" class="font-label text-label-md">Shuffle &amp; Open All</span>
+                    <button data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 cursor-not-allowed">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+                        <span data-design-text-token="label-md" class="font-label text-[14px] font-semibold">Shuffle &amp; Open All</span>
                     </button>
                 </footer>
             </section>
 
             <!-- 2-Tab Room 1 / Room 2 Switcher -->
-            <section aria-label="Room 1 and Room 2" class="grid grid-cols-2 gap-sm anim-pop" style="animation-delay: 110ms;">
-                <button type="button" data-role="INBOX" class="role-tab inline-flex items-center justify-center gap-xs rounded-xl bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-sm py-md shadow-[0_4px_12px_rgba(79,70,229,0.28)] transition-all whitespace-nowrap">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inbox</span>
-                    <span data-design-text-token="label-md" class="font-label text-label-md">Room 1</span>
+            <section aria-label="Room 1 and Room 2" class="grid grid-cols-2 gap-2.5 anim-pop" style="animation-delay: 110ms;">
+                <button type="button" data-role="INBOX" class="role-tab inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-primary via-orchid-purple to-warm-coral text-on-primary px-3 py-1.5 shadow-[0_4px_12px_rgba(79,70,229,0.28)] transition-all whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">inbox</span>
+                    <span data-design-text-token="label-md" class="font-label text-[13.5px] font-semibold">Room 1</span>
                 </button>
-                <button type="button" data-role="QUEUED" class="role-tab inline-flex items-center justify-center gap-xs rounded-lg bg-surface-card text-on-surface-muted border border-outline px-sm py-md transition-colors whitespace-nowrap">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>
-                    <span data-design-text-token="label-md" class="font-label text-label-md">Room 2</span>
+                <button type="button" data-role="QUEUED" class="role-tab inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-card text-on-surface-muted border border-outline px-3 py-1.5 transition-colors whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">inventory_2</span>
+                    <span data-design-text-token="label-md" class="font-label text-[13.5px] font-semibold">Room 2</span>
                 </button>
             </section>
 
             <!-- Active Box Switcher (shown when user has 1+ boxes) -->
             <div id="boxSelectorRow" class="hidden flex items-center gap-xs overflow-x-auto pb-xs"></div>
-            <div id="nextQueueBadge" class="hidden text-center text-body-sm text-on-surface-muted py-xs px-md rounded-lg bg-surface-card border border-outline"></div>
+            <div id="nextQueueBadge" class="hidden text-center font-label text-[11.5px] font-medium text-[#3A2D28] py-1 px-4 rounded-full bg-white/92 border border-white shadow-[0_4px_14px_rgba(92,50,24,0.08)]"></div>
 
-            <!-- 3x4 Vault Grid (4 Colorful Locked Mystery Boxes + 8 Empty Invite Slots) -->
-            <section aria-label="9-Box Vault Grid" class="flex flex-col gap-md">
-                <div class="flex items-center justify-between">
-                    <h3 id="lblTabGridTitle" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Room 1 Boxes</h3>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums"><span id="lblVaultSlotsCount">0 filled &middot; 9 left</span></span>
+            <!-- 3x3 Vault Grid -->
+            <section aria-label="9-Box Vault Grid" class="flex flex-col gap-2">
+                <div class="flex items-center justify-between px-0.5">
+                    <h3 id="lblTabGridTitle" data-design-text-token="title-md" class="font-title text-[15.5px] font-bold text-[#1F242B]">Room 1 Boxes</h3>
+                    <span data-design-text-token="body-sm" class="font-body text-[12px] text-[#5C4E47] tabular-nums"><span id="lblVaultSlotsCount">0 filled &middot; 9 left</span></span>
                 </div>
 
-                <div id="vaultSlotsGrid" class="grid grid-cols-3 gap-md">
+                <div id="vaultSlotsGrid" class="grid grid-cols-3 gap-2">
                     <!-- Populated dynamically via renderVaultDashboard() -->
                 </div>
             </section>
@@ -100,10 +98,10 @@
 
         <!-- Pending Boxes Modal Sheet -->
         <div id="pendingBoxesModal" class="hidden fixed inset-0 z-50 bg-scrim/40 backdrop-blur-xs flex items-end justify-center p-md">
-            <div class="w-full max-w-full sm:max-w-[430px] rounded-2xl bg-surface-card border border-outline-subtle shadow-2xl p-xl flex flex-col gap-md max-h-[75vh] overflow-y-auto">
+            <div class="w-full max-w-full sm:max-w-[430px] rounded-2xl bg-[#FCF7F2] border border-white shadow-2xl p-xl flex flex-col gap-md max-h-[75vh] overflow-y-auto">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-headline text-headline-md text-on-surface">Pending Mystery Boxes</h3>
-                    <button id="btnClosePendingModal" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-surface-subtle text-on-surface-muted flex items-center justify-center hover:text-on-surface">
+                    <h3 class="font-headline text-headline-md text-[#1F242B]">Pending Mystery Boxes</h3>
+                    <button id="btnClosePendingModal" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-white text-[#5C4E47] flex items-center justify-center hover:text-[#B80D18]">
                         <span class="material-symbols-outlined text-[18px]">close</span>
                     </button>
                 </div>
