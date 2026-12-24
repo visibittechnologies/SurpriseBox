@@ -92,6 +92,7 @@
             $('#lblShareLink').text(currentShareUrl);
             // Prevent duplicate box creation on repeated clicks
             $('#btnSealBox').prop('disabled', true).addClass('opacity-60 cursor-not-allowed').find('span:last').text('Box Sealed \u2713');
+            $('#share-sheet').removeClass('hidden');
             document.getElementById('share-sheet')?.scrollIntoView({ behavior: 'smooth' });
         } finally {
             window.hideLoader();
