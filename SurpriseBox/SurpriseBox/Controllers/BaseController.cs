@@ -11,7 +11,9 @@ namespace SurpriseBox.Controllers
             bool skipAuth = filterContext.ActionDescriptor.IsDefined(typeof(AllowAnonymousAttribute), inherit: true)
                          || filterContext.ActionDescriptor.ControllerDescriptor.IsDefined(typeof(AllowAnonymousAttribute), inherit: true);
 
-            if (!skipAuth && !Helpers.RestoreSessionIfNeeded())
+            bool isAuthenticated = Helpers.RestoreSessionIfNeeded();
+
+            if (!skipAuth && !isAuthenticated)
             {
                 var rawUrl = filterContext.HttpContext.Request.RawUrl;
                 filterContext.Result = new RedirectToRouteResult(

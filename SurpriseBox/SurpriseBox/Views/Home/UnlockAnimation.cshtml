@@ -166,7 +166,6 @@
                         <img id="card-photo-img" alt="Surprise Media" loading="lazy" class="hidden w-full h-auto object-contain anim-img-breathe">
                     </div>
                     <audio id="card-audio-player" controls class="hidden w-full"></audio>
-                    <a id="card-link-btn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm font-label text-label-md">Open Link &#8599;</a>
 
                     <div id="card-text-box" class="flex-1 flex flex-col justify-start gap-md">
                         <div id="card-note-wrap" class="rounded-2xl bg-white/75 backdrop-blur-sm border border-[#EFE1D8] p-xl flex flex-col justify-start gap-md h-auto">
@@ -177,9 +176,13 @@
                                 </a>
                             </div>
                             <h1 id="card-media-title" class="hidden font-headline text-headline-lg text-on-surface text-balance"></h1>
-                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-[#8F0A14] via-[#B80D18] to-[#D97706] bg-clip-text text-transparent text-pretty leading-relaxed anim-text-reveal">
+                            <p id="card-note" data-design-text-token="body-lg" class="font-serif text-lg sm:text-[1.5rem] sm:leading-[2rem] font-semibold italic bg-gradient-to-r from-[#8F0A14] via-[#B80D18] to-[#D97706] bg-clip-text text-transparent text-pretty leading-relaxed break-words anim-text-reveal">
                                 Please wait... Unwrapping your Mystery Box surprises! &#10024;
                             </p>
+                            <a id="card-link-btn" href="#" target="_blank" rel="noopener noreferrer" data-no-loader class="hidden mt-sm w-full inline-flex items-center justify-center gap-sm rounded-xl bg-gradient-to-r from-[#8F0A14] via-[#CF131F] to-[#D97706] text-white px-lg py-md font-label text-label-md font-semibold shadow-[0_8px_20px_rgba(184,13,24,0.28)] border border-white/40 hover:opacity-95 active:scale-[0.98] transition-all" style="touch-action: manipulation;">
+                                <span>Visit Here</span>
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+                            </a>
                         </div>
                     </div>
 

@@ -32,6 +32,25 @@ function showStatusCard(title, note) {
     renderCard(0);
 }
 
+function getSafeLinkUrl(text, isLinkCard) {
+    const raw = (text || '').trim();
+    if (!raw) return '';
+    let candidate = '';
+    if (isLinkCard) {
+        candidate = /^https?:\/\//i.test(raw) ? raw : (/^[^\s]+\.[^\s]{2,}/.test(raw) && !/^[a-z]+:/i.test(raw) ? 'https://' + raw : '');
+    } else {
+        const match = raw.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/i);
+        if (match) candidate = /^https?:\/\//i.test(match[0]) ? match[0] : 'https://' + match[0];
+    }
+    if (!candidate) return '';
+    try {
+        const parsed = new URL(candidate);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '';
+    } catch (e) {
+        return '';
+    }
+}
+
 function renderCard(index) {
     const c = cards[index];
     if (!c) return;
@@ -67,7 +86,11 @@ function renderCard(index) {
     const audioEl = document.getElementById('card-audio-player');
     document.getElementById('card-audio-wrap').classList.toggle('hidden', !c.showAudio);
     audioEl.classList.toggle('hidden', !c.showAudio);
-    document.getElementById('card-link-btn').classList.toggle('hidden', !c.showLink);
+    const linkBtn = document.getElementById('card-link-btn');
+    const safeUrl = getSafeLinkUrl(c.note, !!c.showLink);
+    linkBtn.classList.toggle('hidden', !safeUrl);
+    if (safeUrl) linkBtn.href = safeUrl;
+    else linkBtn.removeAttribute('href');
     audioEl.pause();
     if (c.showAudio && c.mediaUrl) {
         if (audioEl.src !== c.mediaUrl) {
@@ -79,7 +102,6 @@ function renderCard(index) {
         audioEl.removeAttribute('src');
         if (c.showAudio) document.getElementById('card-duration').textContent = c.mediaError ? 'Unavailable' : 'Decrypting...';
     }
-    if (c.showLink && c.note) document.getElementById('card-link-btn').href = c.note;
     if (mediaBlobsReady) markCardViewed(c);
 }
 
@@ -453,7 +475,8 @@ $(document).ready(async function () {
             note: item.content || '',
             duration: '0:18',
             showPhoto: item.itemType === 'image',
-            showAudio: item.itemType === 'audio'
+            showAudio: item.itemType === 'audio',
+            showLink: item.itemType === 'link'
         }));
         idx = 0;
         renderCard(0);
